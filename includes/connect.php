@@ -1,17 +1,11 @@
 <?php
 /**
- * ============================================================
  * includes/connect.php - KẾT NỐI MYSQL BẰNG PDO VÀ 5 HÀM TRUY VẤN
- * ============================================================
- * Nhận    : Hằng số DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS từ config.php
- * Làm     : Khởi tạo biến $pdo và cung cấp 5 hàm: getOne, getAll, getValue, insert, execute
- * Trả     : Mảng dữ liệu hoặc số nguyên cho các module gọi dùng
- * Bảo mật : Dùng Prepared Statements thật (EMULATE_PREPARES = false) chống SQL Injection
+ * Nhận : Hằng số DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS từ config.php
+ * Làm  : Khởi tạo biến $pdo và cung cấp 5 hàm: getOne, getAll, getValue, insert, execute
+ * Trả  : Mảng dữ liệu hoặc số nguyên cho các module gọi dùng
  */
-
-if (!defined('_STORE_ACCESS')) {
-    die('Truy cập không hợp lệ');
-}
+if (!defined('_STORE_ACCESS')) { die('Truy cập không hợp lệ'); }
 
 // BƯỚC 1: Mở kết nối PDO tới MySQL với bảng mã utf8mb4
 try {
@@ -21,68 +15,53 @@ try {
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES   => false,
     ]);
-} catch (PDOException $exception) {
-    error_log('[DB Connect Error] ' . $exception->getMessage());
+} catch (PDOException $e) {
+    error_log('[DB Connect Error] ' . $e->getMessage());
     die('Không thể kết nối cơ sở dữ liệu. Vui lòng kiểm tra dịch vụ MySQL.');
 }
 
-/**
- * Lấy ĐÚNG 1 dòng dữ liệu. Không tìm thấy thì trả về null.
- * VD: $product = getOne('SELECT * FROM products WHERE id = ?', [$productId]);
- */
+// Lấy ĐÚNG 1 dòng dữ liệu; không tìm thấy thì trả về null
 function getOne(string $sql, array $params = []): ?array
 {
     global $pdo;
-    $statement = $pdo->prepare($sql);
-    $statement->execute($params);
-    $row = $statement->fetch();
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $row = $stmt->fetch();
     return $row === false ? null : $row;
 }
 
-/**
- * Lấy NHIỀU dòng dữ liệu (luôn trả về mảng các dòng, không có thì trả về mảng rỗng []).
- * VD: $brands = getAll('SELECT * FROM brands ORDER BY name ASC');
- */
+// Lấy NHIỀU dòng dữ liệu (luôn trả về mảng)
 function getAll(string $sql, array $params = []): array
 {
     global $pdo;
-    $statement = $pdo->prepare($sql);
-    $statement->execute($params);
-    return $statement->fetchAll();
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    return $stmt->fetchAll();
 }
 
-/**
- * Lấy 1 GIÁ TRỊ ĐƠN (cột đầu tiên của dòng đầu tiên, thường dùng cho COUNT, SUM).
- * VD: $total = (int) getValue('SELECT COUNT(*) FROM products WHERE brand_id = ?', [$brandId]);
- */
+// Lấy 1 giá trị đơn (thường dùng cho COUNT, SUM)
 function getValue(string $sql, array $params = [])
 {
     global $pdo;
-    $statement = $pdo->prepare($sql);
-    $statement->execute($params);
-    return $statement->fetchColumn();
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    return $stmt->fetchColumn();
 }
 
-/**
- * Thêm 1 dòng mới vào bảng (INSERT) và trả về ID vừa sinh ra (AUTO_INCREMENT).
- * VD: $newId = insert('INSERT INTO brands (name) VALUES (?)', [$brandName]);
- */
+// Thêm 1 dòng mới vào bảng (INSERT) và trả về ID vừa tạo
 function insert(string $sql, array $params = []): int
 {
     global $pdo;
-    $statement = $pdo->prepare($sql);
-    $statement->execute($params);
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
     return (int) $pdo->lastInsertId();
 }
 
-/**
- * Chạy câu lệnh UPDATE hoặc DELETE, trả về số dòng thực sự bị thay đổi.
- * VD: $affected = execute('DELETE FROM brands WHERE id = ?', [$brandId]);
- */
+// Chạy lệnh UPDATE hoặc DELETE, trả về số dòng bị ảnh hưởng
 function execute(string $sql, array $params = []): int
 {
     global $pdo;
-    $statement = $pdo->prepare($sql);
-    $statement->execute($params);
-    return $statement->rowCount();
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    return $stmt->rowCount();
 }

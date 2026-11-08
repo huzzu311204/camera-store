@@ -1,19 +1,13 @@
 <?php
 /**
- * ============================================================
  * modules/categories/save.php - THÊM HOẶC CẬP NHẬT DANH MỤC
- * ============================================================
- * Nhận    : POST id, name, parent_id, description
- * Làm     : Kiểm tra độ dài, trùng tên, chặn vòng lặp cha-con và chặn quá 2 cấp
- * Trả     : Không có giao diện, xử lý xong chuyển về categories/list (PRG)
- * Bảo mật : Prepared Statements, kiểm tra quyền Admin và CSRF tại index.php
+ * Nhận : POST id, name, parent_id, description
+ * Làm  : Kiểm tra độ dài, trùng tên, chặn vòng lặp cha-con và chặn quá 2 cấp
+ * Trả  : Không có giao diện, xử lý xong chuyển về categories/list (PRG)
  */
+if (!defined('_STORE_ACCESS')) { die('Truy cập không hợp lệ'); }
 
-if (!defined('_STORE_ACCESS')) {
-    die('Truy cập không hợp lệ');
-}
-
-// BƯỚC 1: Đọc dữ liệu từ form gửi lên
+// BƯỚC 1: Đọc dữ liệu từ form gửi lên và kiểm tra độ dài
 $categoryId  = postInt('id');
 $name        = post('name');
 $parentId    = postInt('parent_id');
@@ -21,24 +15,18 @@ $description = post('description');
 $parentVal   = $parentId > 0 ? $parentId : null;
 $backParams  = $categoryId > 0 ? ['edit' => $categoryId] : [];
 
-// BƯỚC 2: Kiểm tra độ dài tên và mô tả
-if ($name === '' || textLength($name) > 120) {
-    setFlash('error', 'Tên danh mục bắt buộc nhập và không quá 120 ký tự.');
-    redirectTo('categories', 'list', $backParams);
-}
-if (textLength($description) > 255) {
-    setFlash('error', 'Mô tả danh mục không được vượt quá 255 ký tự.');
+if ($name === '' || textLength($name) > 120 || textLength($description) > 255) {
+    setFlash('error', 'Tên danh mục (1-120 ký tự) bắt buộc nhập và mô tả không quá 255 ký tự.');
     redirectTo('categories', 'list', $backParams);
 }
 
-// BƯỚC 3: Kiểm tra trùng tên danh mục
-$duplicate = getOne('SELECT id FROM categories WHERE name = ? AND id <> ?', [$name, $categoryId]);
-if ($duplicate) {
+// BƯỚC 2: Kiểm tra trùng tên danh mục
+if (getOne('SELECT id FROM categories WHERE name = ? AND id <> ?', [$name, $categoryId])) {
     setFlash('error', 'Tên danh mục "' . $name . '" đã tồn tại.');
     redirectTo('categories', 'list', $backParams);
 }
 
-// BƯỚC 4: Kiểm tra quy tắc cây 2 cấp và chống vòng lặp cha - con
+// BƯỚC 3: Kiểm tra quy tắc cây 2 cấp và chống vòng lặp cha - con
 if ($parentVal !== null) {
     if ($parentVal === $categoryId) {
         setFlash('error', 'Danh mục không thể nhận chính nó làm danh mục cha.');
@@ -49,28 +37,18 @@ if ($parentVal !== null) {
         setFlash('error', 'Danh mục cha phải là danh mục gốc (hệ thống chỉ hỗ trợ tối đa 2 cấp).');
         redirectTo('categories', 'list', $backParams);
     }
-    if ($categoryId > 0) {
-        $childCount = (int) getValue('SELECT COUNT(*) FROM categories WHERE parent_id = ?', [$categoryId]);
-        if ($childCount > 0) {
-            setFlash('error', 'Danh mục này đang có danh mục con nên không thể chuyển thành danh mục cấp 2.');
-            redirectTo('categories', 'list', $backParams);
-        }
+    if ($categoryId > 0 && (int) getValue('SELECT COUNT(*) FROM categories WHERE parent_id = ?', [$categoryId]) > 0) {
+        setFlash('error', 'Danh mục này đang có danh mục con nên không thể chuyển thành danh mục cấp 2.');
+        redirectTo('categories', 'list', $backParams);
     }
 }
 
-// BƯỚC 5: Lưu vào CSDL (INSERT nếu thêm mới, UPDATE nếu sửa)
+// BƯỚC 4: Lưu vào CSDL (INSERT nếu thêm mới, UPDATE nếu sửa)
 if ($categoryId > 0) {
-    execute(
-        'UPDATE categories SET name = ?, parent_id = ?, description = ? WHERE id = ?',
-        [$name, $parentVal, $description !== '' ? $description : null, $categoryId]
-    );
+    execute('UPDATE categories SET name = ?, parent_id = ?, description = ? WHERE id = ?', [$name, $parentVal, $description ?: null, $categoryId]);
     setFlash('success', 'Đã cập nhật danh mục "' . $name . '".');
 } else {
-    insert(
-        'INSERT INTO categories (name, parent_id, description) VALUES (?, ?, ?)',
-        [$name, $parentVal, $description !== '' ? $description : null]
-    );
+    insert('INSERT INTO categories (name, parent_id, description) VALUES (?, ?, ?)', [$name, $parentVal, $description ?: null]);
     setFlash('success', 'Đã thêm danh mục mới "' . $name . '".');
 }
-
 redirectTo('categories', 'list');
