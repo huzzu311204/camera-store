@@ -171,9 +171,9 @@ CREATE TABLE stock_logs (
 -- DỮ LIỆU MẪU (SEED DATA)
 -- =============================================================================
 
--- 1. Tài khoản Admin duy nhất (đã tạo mới bằng password_hash và xác minh bằng password_verify; lưu ý đổi mật khẩu sau khi cài đặt)
+-- 1. Tài khoản Admin duy nhất (username: admin / mật khẩu: Admin@123)
 INSERT INTO users (id, username, password, full_name, email, role, status) VALUES
-(1, 'admin', '$2y$10$RgDTmqJERaqj4yyEoLaAXeQIVu.kx44BDlprAP6AxyV29ORyFPvEO', 'Nguyễn Quản Trị (Admin)', 'admin@progear.vn', 'ADMIN', 'ACTIVE');
+(1, 'admin', '$2y$10$Y./mWeKycKhWN0IktlrlTOPmsVgTJoGygglQIDd0Z/nh0Ob8s8KH6', 'Nguyễn Quản Trị (Admin)', 'admin@progear.vn', 'ADMIN', 'ACTIVE');
 
 -- 2. Nhà cung cấp
 INSERT INTO suppliers (id, name, phone, email, address) VALUES
