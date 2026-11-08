@@ -1,0 +1,5 @@
+# Chặn thực thi mọi loại script trong thư mục ảnh tải lên
+Options -Indexes -ExecCGI
+<FilesMatch "\.(php|php5|php7|php8|phtml|pl|py|cgi|sh|svg|html|htm|js)$">
+    Require all denied
+</FilesMatch>

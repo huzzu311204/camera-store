@@ -1,0 +1,8 @@
+# Chặn liệt kê danh sách thư mục
+Options -Indexes
+
+# Chặn truy cập trực tiếp vào thư mục includes/ và database/ từ trình duyệt
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(includes|database)(/|$) - [F,L]
+</IfModule>
