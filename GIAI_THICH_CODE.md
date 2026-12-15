@@ -1,596 +1,763 @@
-# HƯỚNG DẪN CHI TIẾT TOÀN BỘ DỰ ÁN PROGEAR STUDIO (`camera-store`)
-> **Tài liệu học tập & bảo vệ đồ án PHP & MySQL (Phong cách hàm thuần SpeedShip)**
+# ProGear Studio (`camera-store`) — GIẢI THÍCH CHI TIẾT TỪNG DÒNG CODE
+
+> **Đồ án môn học Lập trình Web PHP & MySQL — Kiến trúc Hàm Thuần (Phong cách SpeedShip)**
 >
-> Tài liệu này gồm **3 phần lớn** theo đúng yêu cầu của bạn:
-> - **PHẦN 1:** Giới thiệu toàn bộ thư mục và từng file trong dự án (có những folder gì, file gì, dùng để làm gì).
-> - **PHẦN 2:** Luồng hoạt động tổng thể của code (từ lúc người dùng bấm trên trình duyệt $\to$ `index.php` $\to$ Module $\to$ MySQL $\to$ trả kết quả về màn hình).
-> - **PHẦN 3:** Giải thích chi tiết **từng nút chức năng** và **từng dòng code** chạy từ Frontend (HTML / JS) sang Backend (PHP / SQL), chỉ rõ đi từ file nào sang file nào.
+> File này giải thích **100% mã nguồn hiện tại** của website ProGear Studio (phiên bản **PHP thuần + Bootstrap 5.3 + không dùng AJAX**) theo phong cách "dạy học": mỗi khối code ngắn đều có phần **→ Giải thích** ngay bên dưới.
+> Đọc từ trên xuống dưới, vừa đọc vừa mở file gốc trong VS Code đối chiếu là hiểu nhanh nhất.
 
 ---
 
-# PHẦN 1: GIỚI THIỆU CẤU TRÚC THƯ MỤC & TỪNG FILE TRONG WEBSITE
+## 1. CÁCH ĐỌC TÀI LIỆU NÀY
 
-## 1.1. Sơ đồ cây thư mục tổng thể — Phân biệt rõ đâu là FE (Frontend) và đâu là BE (Backend)
+- **Đọc đúng thứ tự mục lục.** File nào được giải thích trước là file được nạp trước khi website chạy, nên mạch logic sẽ liền lạc.
+- **Ký hiệu:**
+  - `→ Giải thích:` phần giảng nghĩa cho khối code ngay phía trên.
+  - `→ VD:` ví dụ minh họa cụ thể.
+  - `→ LƯU Ý:` điểm dễ sai, dễ bị thầy cô hỏi khi bảo vệ đồ án.
+- **Số dòng** ghi trong phần giải thích là **số dòng THẬT** trong file gốc hiện tại (mở file bằng VS Code sẽ thấy khớp từng dòng).
+- **Không cần thuộc lòng:** chỉ cần hiểu "đoạn này làm gì", "vì sao phải viết như vậy" và "chạy từ file nào sang file nào".
 
-> **Quy ước nhãn ký hiệu trong sơ đồ cây:**
-> - **`[BE]` (100% Backend):** Chạy hoàn toàn trên máy chủ (PHP / MySQL). Chỉ xử lý logic, kiểm tra bảo mật, ghi CSDL hoặc trả về JSON/CSV, **không chứa giao diện HTML**.
-> - **`[FE]` (100% Frontend):** Chạy hoàn toàn trên trình duyệt của người dùng (CSS trang trí màu sắc, JavaScript bắt sự kiện click/gõ phím, file hình ảnh).
-> - **`[BE + FE]` (Kết hợp cả hai):** Đặc trưng dễ hiểu nhất của PHP thuần — **Nửa đầu file là `[BE]`** (viết code PHP lấy dữ liệu từ MySQL), **Nửa dưới file là `[FE]`** (viết thẻ HTML + Bootstrap để vẽ bảng, form, thẻ sản phẩm ra màn hình).
+---
+
+## 2. TỔNG QUAN: WEBSITE CHẠY NHƯ THẾ NÀO?
+
+Toàn bộ website chỉ có **MỘT cửa vào duy nhất** là `index.php` (mô hình **Front Controller** — bộ điều hướng trung tâm), hoàn toàn **không dùng AJAX**:
 
 ```text
-camera-store/
-├── index.php                       # [BE] CỔNG CHÍNH (Front Controller): mở session, kiểm tra quyền Admin + CSRF rồi nạp module
-├── config.php                      # [BE] CẤU HÌNH: khai báo tên CSDL, đường dẫn gốc _HOST_URL, số dòng mỗi trang
-├── .htaccess                       # [BE] BẢO MẬT APACHE: chặn người ngoài gõ trực tiếp đường dẫn vào includes/ và database/
-│
-├── includes/                       # ================= [100% BE - THƯ VIỆN HÀM DÙNG CHUNG, KHÔNG CÓ HTML] =================
-│   ├── connect.php                 # [BE] Kết nối PDO MySQL + 5 hàm truy vấn: getOne, getAll, getValue, insert, execute
-│   ├── functions.php               # [BE] 28 hàm tiện ích: tạo link url(), chống XSS e(), CSRF, kiểm tra đăng nhập, lọc SP, upload ảnh
-│   └── stock.php                   # [BE] Nghiệp vụ kho (Transaction): changeStock(), validateReceiptInput(), createReceipt(), countLowOrOut()
-│
-├── templates/                      # ================= [FE & BE+FE - KHUNG GIAO DIỆN DÙNG CHUNG] ==========================
-│   ├── header.php                  # [BE + FE] Đọc thông tin user/flash (BE) + Vẽ <head>, thanh menu Navbar Khách/Admin (FE)
-│   ├── footer.php                  # [FE] Chân trang HTML + nạp Bootstrap JS và 3 file js/app.js, catalog.js, admin.js
-│   ├── product_card.php            # [BE + FE] Tính nhãn tồn kho (BE) + Vẽ khung HTML của 1 thẻ sản phẩm & nút So sánh (FE)
-│   ├── product_grid.php            # [BE + FE] Vòng lặp vẽ lưới nhiều thẻ sản phẩm + thanh phân trang HTML
-│   └── assets/css/
-│       └── style.css               # [FE - 100%] File CSS giao diện tối Dark Studio (#121316) và màu vàng hổ phách (#f0a23b)
-│
-├── modules/                        # ================= [CÁC CHỨC NĂNG CỦA WEBSITE] ========================================
-│   ├── home/
-│   │   └── index.php               # [BE + FE] Truy vấn 6 SP mới nhất (BE) + Vẽ giao diện Trang chủ, Hero banner (FE)
-│   ├── catalog/
-│   │   ├── list.php                # [BE + FE] Lọc SP từ URL (BE) + Vẽ cột bộ lọc bên trái & lưới sản phẩm bên phải (FE)
-│   │   ├── detail.php              # [BE + FE] Lấy chi tiết SP & phụ kiện cùng "Ngàm" (BE) + Vẽ trang chi tiết SP (FE)
-│   │   └── clear_recent.php        # [BE] Xử lý nút "Xóa lịch sử đã xem gần đây" (xóa $_SESSION['recent'] rồi chuyển hướng)
-│   ├── compare/
-│   │   └── index.php               # [BE + FE] Gộp thông số của tối đa 3 SP (BE) + Vẽ bảng HTML đối chiếu từng dòng (FE)
-│   ├── auth/
-│   │   ├── login.php               # [BE + FE] Kiểm tra tài khoản/mật khẩu khi POST (BE) + Vẽ khung Form đăng nhập (FE)
-│   │   └── logout.php              # [BE] Xử lý nút Đăng xuất Admin (chỉ nhận POST, xóa sạch session rồi chuyển hướng)
-│   ├── products/                   # --- QUẢN TRỊ SẢN PHẨM ---
-│   │   ├── list.php                # [BE + FE] Truy vấn SP theo 6 ô lọc (BE) + Vẽ thanh lọc, bảng SP, Modal Xuất/Xóa (FE)
-│   │   ├── form.php                # [BE + FE] Đọc dữ liệu SP cần sửa (BE) + Vẽ Form Thêm/Sửa SP & dòng thông số (FE)
-│   │   ├── save.php                # [BE] Xử lý khi bấm nút "Lưu" trên form.php (kiểm tra hợp lệ, upload ảnh, lưu DB)
-│   │   ├── delete.php              # [BE] Xử lý khi bấm "Xác nhận xóa" (có lịch sử -> INACTIVE; chưa có -> DELETE)
-│   │   ├── adjust.php              # [BE] Xử lý khi bấm "Ghi nhận" trong Modal Xuất/Điều chỉnh kho (gọi changeStock)
-│   │   └── export.php              # [BE] Xuất danh sách sản phẩm đang lọc ra file Excel CSV tải về máy
-│   ├── categories/                 # --- QUẢN TRỊ DANH MỤC 2 CẤP ---
-│   │   ├── list.php                # [BE + FE] Lấy cây danh mục (BE) + Vẽ Form Thêm/Sửa cột trái & Bảng cây cột phải (FE)
-│   │   ├── save.php                # [BE] Xử lý lưu danh mục (kiểm tra trùng tên, chặn tạo quá 2 cấp cha-con)
-│   │   └── delete.php              # [BE] Xử lý xóa danh mục (chặn xóa nếu còn danh mục con hoặc còn sản phẩm)
-│   ├── brands/                     # --- QUẢN TRỊ THƯƠNG HIỆU ---
-│   │   ├── list.php                # [BE + FE] Lấy danh sách hãng (BE) + Vẽ Form cột trái & Bảng hãng cột phải (FE)
-│   │   ├── save.php                # [BE] Xử lý lưu thương hiệu (kiểm tra trùng tên)
-│   │   └── delete.php              # [BE] Xử lý xóa thương hiệu (chặn xóa nếu đang có sản phẩm thuộc hãng đó)
-│   ├── suppliers/                  # --- QUẢN TRỊ NHÀ CUNG CẤP ---
-│   │   ├── list.php                # [BE + FE] Lấy danh sách NCC (BE) + Vẽ Form cột trái & Bảng NCC cột phải (FE)
-│   │   ├── save.php                # [BE] Xử lý lưu nhà cung cấp (kiểm tra trùng tên, SĐT Việt Nam và Email)
-│   │   └── delete.php              # [BE] Xử lý xóa nhà cung cấp (chặn xóa nếu đã có sản phẩm hoặc phiếu nhập kho)
-│   ├── receipts/                   # --- QUẢN TRỊ PHIẾU NHẬP KHO ---
-│   │   ├── list.php                # [BE + FE] Lọc phiếu nhập theo ngày/NCC (BE) + Vẽ bảng danh sách phiếu nhập (FE)
-│   │   ├── add.php                 # [BE + FE] Gọi createReceipt() khi POST (BE) + Vẽ Form lập phiếu nhập nhiều dòng (FE)
-│   │   ├── detail.php              # [BE + FE] Lấy các dòng hàng của phiếu (BE) + Vẽ bảng chi tiết phiếu nhập (FE)
-│   │   └── print.php               # [BE + FE] Lấy dữ liệu phiếu (BE) + Vẽ tờ giấy A4 trắng đen để in chứng từ (FE)
-│   ├── stock/
-│   │   └── logs.php                # [BE + FE] Lọc bảng stock_logs (BE) + Vẽ bảng Lịch sử biến động tồn kho (FE)
-│   └── api/                        # --- [100% BE] 4 FILE XỬ LÝ NGẦM CHO AJAX (CHỈ TRẢ VỀ JSON) ---
-│       ├── products.php            # [BE] Trả JSON chứa HTML lưới sản phẩm khi Khách lọc trên catalog/list.php
-│       ├── compare.php             # [BE] Thêm/Bỏ/Xóa sản phẩm trong $_SESSION['compare'], trả JSON số lượng
-│       ├── sku_check.php           # [BE] Kiểm tra mã SKU có trùng trong DB không, trả JSON {exists: true/false}
-│       └── quick_edit.php          # [BE] UPDATE nhanh Giá bán, Ngưỡng báo, Trạng thái trong DB, trả JSON
-│
-├── js/                             # ================= [100% FE - JAVASCRIPT CHẠY TRÊN TRÌNH DUYỆT] =======================
-│   ├── app.js                      # [FE] Nạp ở MỌI trang: hàm callApi(), thông báo nổi showMessage(), sự kiện nút So sánh
-│   ├── catalog.js                  # [FE] Chỉ nạp ở trang Danh mục Khách: bắt sự kiện lọc -> gọi api/products -> đổi HTML
-│   └── admin.js                    # [FE] Chỉ nạp ở trang Admin: bắt sự kiện gõ SKU, bấm nút Lưu nhanh, mở Modal, thêm dòng
-│
-├── images/products/                # [FE] Chứa 28 ảnh minh họa sản phẩm có sẵn (*.svg) hiển thị trên giao diện
-├── uploads/products/               # [FE + BE] Chứa ảnh sản phẩm do Admin tải lên + .htaccess [BE] chặn chạy file .php
-└── database/
-    └── schema.sql                  # [BE - CSDL] File SQL tạo bảng và dữ liệu mẫu trong MySQL (camera_store_db)
+Trình duyệt gõ: http://localhost/camera-store/index.php?module=products&action=list
+                        │
+                        ▼
+        ┌───────────────────────────────────────────────┐
+        │ 1. index.php (cổng điều hướng duy nhất)       │
+        │    - session_start()                          │
+        │    - nạp config + connect + functions + stock │
+        │    - kiểm tra requireAdmin() (nếu trang Admin)│
+        │    - kiểm tra csrfCheck() (nếu là POST)       │
+        └───────────────────────┬───────────────────────┘
+                                │ đọc $module = "products", $action = "list"
+                                ▼
+        ┌───────────────────────────────────────────────┐
+        │ 2. Kiểm tra file tồn tại                      │
+        │    modules/products/list.php có không?        │
+        └───────────────────────┬───────────────────────┘
+                         CÓ     │     KHÔNG -> in trang 404
+                                ▼
+        ┌───────────────────────────────────────────────┐
+        │ 3. Chạy module products/list.php              │
+        │    - Nửa trên (PHP/BE): đọc $_GET, hỏi MySQL  │
+        │    - Nạp templates/header.php (Navbar+Flash)  │
+        │    - Nửa dưới (HTML/FE): vẽ bảng Bootstrap    │
+        │    - Nạp templates/footer.php (+ js/admin.js) │
+        └───────────────────────┬───────────────────────┘
+                                ▼
+        ┌───────────────────────────────────────────────┐
+        │ 4. CSDL MySQL (camera_store_db)               │
+        │    PDO + Prepared Statement (connect.php)     │
+        └───────────────────────────────────────────────┘
 ```
+
+**Điểm mạnh của mô hình này:**
+- Muốn thêm trang mới chỉ cần tạo file mới trong `modules/`, **không** phải sửa `index.php`, không phải viết lại menu hay kết nối CSDL.
+- Mọi kiểm tra bảo mật quan trọng (đăng nhập Admin, CSRF token cho POST) tập trung **đúng 1 chỗ** trong `index.php` nên không bao giờ bị quên.
+
+**Luồng xử lý form chuẩn của cả project (mô hình PRG — Post → Redirect → Get):**
+1. Người dùng bấm nút gửi form (phương thức **POST**, luôn kèm thẻ ẩn `csrf_token`) → dữ liệu bay tới `index.php` rồi vào file xử lý (`save.php`, `delete.php`, `quick_edit.php`, `update.php`, `adjust.php`...).
+2. File xử lý **kiểm tra hợp lệ + ghi MySQL** (không in bất kỳ HTML nào).
+3. File xử lý gọi `setFlash(...)` lưu thông báo vào Session rồi gọi **`redirect()` / `redirectTo()`** chuyển hướng trình duyệt sang trang danh sách.
+4. Trang danh sách tải lại bằng **GET**, `templates/header.php` đọc Flash message in ra đúng 1 lần rồi tự xóa.
+
+→ LƯU Ý: Nhờ bước 3 là chuyển hướng, khi người dùng bấm **F5**, trình duyệt chỉ tải lại trang GET chứ **không gửi lại form lần 2** → không bị tạo trùng phiếu nhập, không bị trừ kho 2 lần!
 
 ---
 
-## 1.2. Cách phân biệt nhanh 3 nhóm file khi thầy cô hỏi *"Đâu là Frontend, đâu là Backend?"*
+## 3. TỪ ĐIỂN THUẬT NGỮ CẦN THUỘC (hỏi bảo vệ là hỏi mấy cái này)
 
-| Phân loại | Gồm những file nào? | Dấu hiệu nhận biết cực dễ |
+| Thuật ngữ | Nghĩa đơn giản | Dùng ở đâu trong project |
 |---|---|---|
-| **1. Thuần Frontend (`[FE]`)** | - `templates/assets/css/style.css`<br>- `js/app.js`, `js/catalog.js`, `js/admin.js`<br>- `images/products/*.svg` | Không có thẻ `<?php`. Chạy trực tiếp trên trình duyệt Chrome/Edge của người dùng để trang trí màu sắc và bắt sự kiện click chuột, gõ phím. |
-| **2. Thuần Backend (`[BE]`)** | - `index.php`, `config.php`<br>- Toàn bộ thư mục `includes/` (`connect.php`, `functions.php`, `stock.php`)<br>- Toàn bộ thư mục `modules/api/` (`products.php`, `compare.php`, `sku_check.php`, `quick_edit.php`)<br>- Tất cả các file hành động: `save.php`, `delete.php`, `adjust.php`, `export.php`, `logout.php`, `clear_recent.php` | Mở file ra chỉ có `<?php ...` từ đầu đến cuối, **tuyệt đối không có thẻ HTML (`<div>`, `<table>`, `<form>`)**. Nhiệm vụ là kiểm tra dữ liệu, chạy lệnh SQL rồi `redirectTo()` hoặc trả về `jsonResponse()`. |
-| **3. Kết hợp (`[BE + FE]`)** | - Các file hiển thị trang: `list.php`, `detail.php`, `form.php`, `add.php`, `print.php`, `login.php`, `home/index.php`, `compare/index.php`, `stock/logs.php`<br>- `templates/header.php`, `product_card.php`, `product_grid.php` | Chia làm **2 nửa rõ rệt** ngăn cách bởi dấu đóng `?>`:<br>• **Nửa trên (`<?php ... ?>`) là Backend:** Gọi `getOne()`, `getAll()`, `findProducts()` để lấy dữ liệu từ MySQL.<br>• **Nửa dưới là Frontend (HTML):** Dùng vòng lặp `foreach` và `<?= e(...) ?>` để đổ dữ liệu đó vào bảng/thẻ HTML. |
+| **Thẻ PHP** | `<?php ... ?>` là vùng code PHP; `<?= $x ?>` là viết tắt của `<?php echo $x; ?>` | Mọi file |
+| **Front Controller** | Mọi request đi qua 1 file duy nhất `index.php?module=...&action=...` | `index.php` |
+| **Session** | "Ngăn tủ" trên SERVER lưu dữ liệu riêng của từng người (đăng nhập, so sánh, đã xem gần đây) | `index.php`, `login.php`, `compare/update.php` |
+| **Flash message** | Thông báo chỉ hiện ĐÚNG 1 lần rồi tự xóa khỏi session | `setFlash()` / `getFlashes()` trong `functions.php` |
+| **PDO** | Thư viện chuẩn của PHP để kết nối và truy vấn MySQL | `includes/connect.php` |
+| **Prepared Statement** | Câu SQL có dấu `?`, giá trị truyền RIÊNG ra ngoài → chống SQL Injection 100% | Mọi câu SQL qua `getOne`, `getAll`, `insert`, `execute` |
+| **SQL Injection** | Kẻ xấu gõ mã SQL vào ô tìm kiếm/đăng nhập để phá hoặc trộm CSDL | Bị chặn bằng Prepared Statement |
+| **XSS** | Kẻ xấu nhét `<script>...</script>` vào tên sản phẩm để chạy JS trên máy người khác | Bị chặn bằng hàm `e()` (`htmlspecialchars`) |
+| **CSRF Token** | Mã bí mật 64 ký tự trong mỗi `<form method="post">` chống trang web lạ gửi form giả mạo | `csrfField()` + `csrfCheck()` ở `index.php` |
+| **PRG** | Post → Redirect → Get: xử lý form xong là chuyển hướng ngay, tránh gửi trùng khi bấm F5 | Mọi file `save.php`, `delete.php`, `update.php`... |
+| **Hash mật khẩu (Bcrypt)** | Băm mật khẩu 1 chiều, không đọc ngược lại được | `password_verify()` trong `login.php` |
+| **Transaction + `FOR UPDATE`** | Gom nhiều câu SQL thành 1 khối "hoặc thành công hết, hoặc hủy hết" + khóa dòng chống 2 người trừ kho cùng lúc | `includes/stock.php` (`changeStock`, `createReceipt`) |
+| **Xóa mềm (Soft Delete)** | Không `DELETE` khỏi DB mà đổi `status = 'INACTIVE'` để giữ nguyên lịch sử chứng từ | `modules/products/delete.php` |
 
 ---
 
-# PHẦN 2: LUỒNG HOẠT ĐỘNG TỔNG THỂ CỦA CODE
+## 4. `index.php` — FRONT CONTROLLER (CỔNG ĐIỀU HƯỚNG DUY NHẤT)
 
-Toàn bộ website hoạt động dựa trên cơ chế điều hướng qua 2 tham số trên thanh địa chỉ URL là **`module`** (tên thư mục con trong `modules/`) và **`action`** (tên file `.php` bên trong thư mục đó):
+**File:** `index.php` (53 dòng)
+**Vai trò:** Mọi URL của website đều đi qua file này. Nó khởi động Session, đặt header bảo mật, nạp 4 file lõi, kiểm tra quyền Admin + CSRF rồi nạp đúng file module cần chạy.
 
-$$\text{URL: } \texttt{index.php?module=}\underbrace{\texttt{products}}_{\text{Thư mục}}\texttt{\&action=}\underbrace{\texttt{list}}_{\text{File}} \quad\Longrightarrow\quad \text{Nạp file: }\texttt{modules/products/list.php}$$
+### Dòng 8-14: Header bảo mật, Session & hằng số khóa cửa
 
-Trong hệ thống có **3 luồng hoạt động chính**:
-
----
-
-## 2.1. Luồng 1: Khi người dùng mở 1 trang hoặc lọc dữ liệu bằng Form GET (`GET Request`)
-*(Áp dụng cho: Mở Trang chủ, Xem chi tiết SP, Mở danh sách SP Admin, Lọc SP trong Admin, Xem phiếu nhập, Xem lịch sử kho)*
-
-```text
-[1. Trình duyệt (FE)]
-   Người dùng bấm link hoặc bấm nút "Lọc" (method="get")
-   VD: index.php?module=products&action=list&category_id=2
-         │
-         ▼
-[2. File index.php (Cổng chính BE)]
-   - Dòng 13: session_start() (mở phiên làm việc)
-   - Dòng 16-19: Nạp config.php, connect.php, functions.php, stock.php
-   - Dòng 22-23: Đọc $_GET['module'] = 'products', $_GET['action'] = 'list'
-   - Dòng 30-32: Thấy 'products' nằm trong $adminModules -> gọi requireAdmin() kiểm tra đã đăng nhập chưa
-   - Dòng 43: require 'modules/products/list.php'
-         │
-         ▼
-[3. File modules/products/list.php]
-   - Dòng 11: Đọc các điều kiện lọc từ URL bằng hàm get(), getInt()
-   - Dòng 12: Gọi hàm findProducts() (trong includes/functions.php) -> chạy câu lệnh SELECT lấy dữ liệu từ MySQL
-   - Dòng 17: Nạp templates/header.php (in thanh Menu + thông báo Flash nếu có)
-   - Dòng 20-147: Dùng vòng lặp foreach ($products as $p) để in từng dòng sản phẩm ra bảng HTML
-   - Dòng 149: Nạp templates/footer.php (đóng thẻ HTML, nạp file JS)
-         │
-         ▼
-[4. Trình duyệt (FE)]
-   Nhận mã HTML hoàn chỉnh và hiển thị lên màn hình.
-```
-
----
-
-## 2.2. Luồng 2: Khi Admin bấm nút Lưu / Xóa / Xuất kho bằng Form POST (`Mô hình PRG: Post - Redirect - Get`)
-*(Áp dụng cho: Đăng nhập, Lưu sản phẩm, Xóa sản phẩm, Xuất/Điều chỉnh kho, Lập phiếu nhập kho, Thêm/Sửa/Xóa Danh mục, Thương hiệu, Nhà cung cấp)*
-
-```text
-[1. Trình duyệt (FE)]
-   Admin điền form và bấm nút Submit (<form method="post" action="index.php?module=brands&action=save">)
-   Bên trong form luôn có thẻ ẩn <?= csrfField() ?> chứa mã bảo mật 64 ký tự.
-         │
-         ▼
-[2. File index.php (Cổng chính BE)]
-   - Dòng 30-32: Gọi requireAdmin() -> Chưa đăng nhập thì đuổi về trang login ngay.
-   - Dòng 35-37: Thấy REQUEST_METHOD === 'POST' -> Gọi csrfCheck() đối chiếu mã csrf_token.
-                 Nếu sai hoặc thiếu mã CSRF -> Chặn đứng ngay lập tức!
-   - Dòng 43: Hợp lệ -> Nạp file xử lý 'modules/brands/save.php'.
-         │
-         ▼
-[3. File modules/brands/save.php (Chỉ xử lý ngầm, KHÔNG in HTML)]
-   - Bước 1: Đọc dữ liệu người dùng gửi lên bằng post('name'), postInt('id').
-   - Bước 2: Kiểm tra hợp lệ (rỗng? quá dài? trùng tên trong DB?).
-             Nếu lỗi -> gọi setFlash('error', '...') rồi redirectTo('brands', 'list') để quay lại báo lỗi.
-   - Bước 3: Nếu hợp lệ -> Gọi hàm insert() hoặc execute() (trong includes/connect.php) lưu vào MySQL.
-   - Bước 4: Gọi setFlash('success', 'Đã lưu thành công!') rồi gọi redirectTo('brands', 'list').
-         │
-         ▼
-[4. Trình duyệt (FE)]
-   Nhận lệnh chuyển hướng (HTTP 302 Location) -> Tự động mở trang GET index.php?module=brands&action=list
-   và hiển thị hộp thông báo màu xanh ở đầu trang. (Nhờ vậy bấm F5 không bị gửi lặp lại dữ liệu!).
-```
-
----
-
-## 2.3. Luồng 3: Khi người dùng thao tác bằng AJAX (`Không tải lại trang`)
-*(Chỉ áp dụng ở đúng 4 chỗ: Lọc danh mục ngoài trang Khách, Nút So sánh, Kiểm tra trùng mã SKU khi gõ, và Nút Lưu sửa nhanh `✓` trên bảng Admin)*
-
-```text
-[1. Trình duyệt - File HTML]
-   Người dùng bấm nút hoặc gõ phím trên giao diện (VD: bấm nút Lưu sửa nhanh .btn-quick-save)
-         │
-         ▼
-[2. Trình duyệt - File JS (js/app.js, js/catalog.js, js/admin.js)]
-   - Bắt sự kiện click / input / change bằng addEventListener.
-   - Gom dữ liệu cần gửi vào FormData hoặc URLSearchParams.
-   - Gọi hàm dùng chung callApi(url, options) (trong js/app.js dòng 18):
-     + Tự động đọc mã CSRF từ thẻ <meta name="csrf-token"> gắn vào header X-CSRF-Token.
-     + Dùng hàm fetch() gửi ngầm yêu cầu lên index.php?module=api&action=...
-         │
-         ▼
-[3. Máy chủ PHP - index.php -> modules/api/*.php]
-   - index.php kiểm tra quyền Admin (nếu là sku_check, quick_edit) và kiểm tra CSRF (nếu là POST).
-   - File trong modules/api/ chạy câu lệnh SQL, sau đó gọi hàm jsonResponse([...]) (includes/functions.php dòng 35)
-     để trả kết quả về dạng chuỗi JSON: {"ok": true, "message": "..."}
-         │
-         ▼
-[4. Trình duyệt - File JS nhận lại JSON]
-   - Nếu res.ok === false: Gọi showMessage(res.message, 'error') hiện thông báo đỏ và khôi phục dữ liệu cũ.
-   - Nếu res.ok === true : Cập nhật trực tiếp phần tử HTML trên màn hình và hiện thông báo xanh.
-```
-
----
-
-# PHẦN 3: CÁCH HOẠT ĐỘNG CỦA TỪNG NÚT CHỨC NĂNG (TỪ FRONTEND QUA BACKEND, TỪ FILE NÀY ĐẾN FILE KHÁC)
-
-Dưới đây là giải thích chi tiết từng dòng code cho **tất cả các nút chức năng** trên website, theo đúng hành trình: **Giao diện HTML (FE) $\to$ JavaScript (nếu có) $\to$ `index.php` $\to$ File xử lý PHP (BE) $\to$ Hàm CSDL (`includes/`)**.
-
----
-
-## CHỨC NĂNG 1: THANH LỌC & SẮP XẾP SẢN PHẨM TRONG ADMIN (6 Ô LỌC + NÚT "LỌC")
-*(Đây chính là khu vực thanh công cụ lọc trên trang Quản lý sản phẩm mà bạn đã gửi ảnh)*
-
-### 1. Điểm xuất phát ở Frontend: File [`modules/products/list.php`](file:///c:/xampp/htdocs/camera-store/modules/products/list.php#L32-L81) (Dòng 32 – 81)
-Trong bản mới `camera-store`, toàn bộ 6 ô lọc này nằm trong một thẻ `<form method="get">` thuần PHP (không cần JS phức tạp):
-
-```html
-<!-- Dòng 32-33: Mở form gửi bằng phương thức GET về index.php -->
-<form method="get" action="<?= e(_HOST_URL . '/index.php') ?>" class="card bg-surface border-secondary-subtle p-3 mb-4">
-    <!-- 2 ô ẩn này báo cho index.php biết khi submit sẽ mở lại đúng file modules/products/list.php -->
-    <input type="hidden" name="module" value="products">
-    <input type="hidden" name="action" value="list">
-```
-- **Giải thích:** Khi form dùng `method="get"`, trình duyệt sẽ lấy thuộc tính `name="..."` và giá trị `value="..."` của tất cả các ô bên trong ghép thẳng lên thanh địa chỉ URL.
-  - **Ô 1 — Tìm theo mã SKU hoặc tên (Dòng 37):**
-    ```html
-    <input type="text" name="q" class="form-control form-control-sm" value="<?= e($filters['q']) ?>" placeholder="VD: CAM-SN-A7M4, Sony...">
-    ```
-    $\to$ Gửi tham số `q` lên URL. Thuộc tính `value="<?= e($filters['q']) ?>"` giúp giữ lại chữ bạn vừa gõ sau khi trang tải xong.
-  - **Ô 2 — Hộp chọn Danh mục (Dòng 41–44):**
-    ```php
-    <select name="category_id" class="form-select form-select-sm">
-        <option value="">Tất cả danh mục</option>
-        <?php foreach ($categories as $cat): ?>
-            <option value="<?= (int) $cat['id'] ?>" <?= $filters['category_id'] === (int) $cat['id'] ? 'selected' : '' ?>>
-                <?= e($cat['display_name']) ?>
-            </option>
-        <?php endforeach; ?>
-    </select>
-    ```
-    $\to$ Duyệt mảng `$categories` (được lấy từ hàm `getCategoryTree()` ở dòng 14) để in ra từng dòng `<option>`. Toán tử 3 ngôi `<?= $filters['category_id'] === (int) $cat['id'] ? 'selected' : '' ?>` kiểm tra nếu danh mục nào trùng với danh mục đang lọc thì gắn chữ `selected` để hộp chọn hiển thị đúng tên danh mục đó.
-  - **Ô 3 — Hộp chọn Thương hiệu (Dòng 48–51):** Gửi tham số `name="brand_id"`.
-  - **Ô 4 — Hộp chọn Tình trạng tồn (Dòng 55–61):** Gửi tham số `name="stock"` với 4 giá trị: `in_stock` (Còn hàng), `low_stock` (Sắp hết), `out_of_stock` (Hết hàng), `alert` (Sắp hết + Hết).
-  - **Ô 5 — Hộp chọn Trạng thái (Dòng 65–69):** Gửi tham số `name="status"` (`ACTIVE` hoặc `INACTIVE`).
-  - **Ô 6 — Hộp chọn Sắp xếp & Nút "Lọc" (Dòng 72–78):**
-    ```html
-    <select name="sort" class="form-select form-select-sm">
-        <option value="newest" ...>Mới nhất</option>
-        <option value="price_asc" ...>Giá tăng dần</option>
-        <option value="price_desc" ...>Giá giảm dần</option>
-        <option value="name_asc" ...>Tên A-Z</option>
-    </select>
-    <button type="submit" class="btn btn-amber btn-sm px-3">Lọc</button>
-    ```
-    $\to$ Khi bạn bấm nút **`Lọc`**, trình duyệt chuyển tới địa chỉ:
-    `http://localhost/camera-store/index.php?module=products&action=list&q=Sony&category_id=2&brand_id=1&stock=&status=ACTIVE&sort=price_asc`
-
-### 2. Chuyển sang Backend bước 1: Đầu file [`modules/products/list.php`](file:///c:/xampp/htdocs/camera-store/modules/products/list.php#L10-L13) (Dòng 10 – 13)
-Khi URL trên được gửi lên, `index.php` nạp lại `modules/products/list.php`. Ngay ở dòng 11–13:
 ```php
-// Dòng 11: Gom cả 6 tiêu chí trên thanh địa chỉ URL vào mảng $filters
-$filters  = [
-    'q'           => get('q'),               // Đọc $_GET['q'] và cắt khoảng trắng thừa
-    'category_id' => getInt('category_id'),  // Đọc $_GET['category_id'] và ép kiểu số nguyên (int)
-    'brand_id'    => getInt('brand_id'),
-    'stock'       => get('stock'),
-    'status'      => get('status'),
-    'sort'        => get('sort', 'newest'),  // Nếu không chọn sort thì mặc định là 'newest'
-];
-// Dòng 12: Truyền mảng $filters sang hàm findProducts() ở file includes/functions.php
-$result   = findProducts($filters, false, getInt('page', 1), PER_PAGE_ADMIN);
-$products = $result['items'];
+ini_set('display_errors', '0');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: SAMEORIGIN');
+
+session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
+session_start();
+define('_STORE_ACCESS', true);
 ```
 
-### 3. Chuyển sang Backend bước 2: Hàm `findProducts()` và `buildProductWhere()` trong [`includes/functions.php`](file:///c:/xampp/htdocs/camera-store/includes/functions.php#L107-L167) (Dòng 107 – 167)
-Đây là nơi biến 6 ô lọc của bạn thành câu lệnh SQL an toàn:
+→ Giải thích:
+- `ini_set('display_errors', '0')`: không in lỗi PHP thô ra màn hình người dùng (tránh lộ đường dẫn thư mục, tên bảng CSDL); lỗi sẽ được ghi âm thầm vào file log của Apache.
+- `X-Content-Type-Options: nosniff`: cấm trình duyệt tự đoán định dạng file (tránh giả mạo file ảnh thành mã JS).
+- `X-Frame-Options: SAMEORIGIN`: chống nhúng website vào `<iframe>` của trang khác (chống Clickjacking).
+- `session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax'])`: cookie phiên `PHPSESSID` không thể bị JavaScript đọc trộm (`httponly`) và hạn chế bị gửi kèm từ trang lạ (`samesite`).
+- `session_start()`: kích hoạt mảng `$_SESSION` cho toàn bộ website.
+- `define('_STORE_ACCESS', true)`: tạo "chìa khóa". Mọi file con trong `includes/`, `modules/`, `templates/` đều có dòng đầu `if (!defined('_STORE_ACCESS')) { die(...); }` → ai gõ thẳng URL tới file con mà không đi qua `index.php` sẽ bị chặn ngay.
+
+→ LƯU Ý: `session_start()` và `header()` **phải nằm trước khi in bất kỳ HTML nào** (kể cả 1 dấu cách trước `<?php`).
+
+### Dòng 16-19: Nạp 4 file nền tảng
+
 ```php
-// Dòng 107-109 (includes/functions.php): Khởi tạo mảng điều kiện WHERE và mảng tham số ?
-function buildProductWhere(array $filters, bool $isShop): array {
-    $conditions = ['1 = 1']; // Mẹo giúp các điều kiện sau luôn nối bằng chữ AND dễ dàng
-    $params     = [];
-
-    // Dòng 110-115: Nếu là trang Khách ($isShop = true) thì bắt buộc chỉ lấy sản phẩm ACTIVE.
-    // Nếu là trang Admin ($isShop = false) thì lọc theo hộp chọn Trạng thái (ACTIVE / INACTIVE)
-    if ($isShop) {
-        $conditions[] = "p.status = 'ACTIVE'";
-    } elseif (!empty($filters['status']) && in_array($filters['status'], ['ACTIVE', 'INACTIVE'], true)) {
-        $conditions[] = 'p.status = ?';
-        $params[]     = $filters['status'];
-    }
-
-    // Dòng 116-121: Nếu có gõ ô tìm kiếm q -> tìm trong cả cột tên (p.name) lẫn mã SKU (p.code)
-    $q = trim((string) ($filters['q'] ?? ''));
-    if ($q !== '') {
-        $conditions[] = '(p.name LIKE ? OR p.code LIKE ?)';
-        $like         = '%' . addcslashes($q, '%_\\') . '%'; // Bọc % hai đầu để tìm gần đúng
-        array_push($params, $like, $like);
-    }
-
-    // Dòng 122-126: Nếu có chọn Danh mục -> lấy sản phẩm thuộc danh mục đó HOẶC thuộc danh mục con của nó
-    $catId = (int) ($filters['category_id'] ?? 0);
-    if ($catId > 0) {
-        $conditions[] = '(p.category_id = ? OR p.category_id IN (SELECT id FROM categories WHERE parent_id = ?))';
-        array_push($params, $catId, $catId);
-    }
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/includes/connect.php';
+require_once __DIR__ . '/includes/functions.php';
+require_once __DIR__ . '/includes/stock.php';
 ```
-Và ở hàm `findProducts()` (dòng 156–167):
+
+→ Giải thích:
+- `require_once`: nạp file đúng 1 lần duy nhất; nếu thiếu file thì dừng chương trình ngay.
+- `__DIR__`: đường dẫn tuyệt đối tới thư mục chứa `index.php` (VD: `C:\xampp\htdocs\camera-store`), giúp không bị lệch đường dẫn trên mọi máy.
+- Nạp đúng thứ tự: `config.php` tạo hằng số DB trước → `connect.php` dùng hằng số đó mở `$pdo` → `functions.php` và `stock.php` dùng `$pdo`.
+
+### Dòng 21-33: Đọc URL, kiểm tra quyền Admin và CSRF tập trung
+
 ```php
-    // Dòng 158-159: Đối chiếu giá trị sort với danh sách trắng (Whitelist) để ghép vào ORDER BY
-    $sortOptions = [
-        'newest'     => 'p.updated_at DESC, p.id DESC',
-        'price_asc'  => 'p.price ASC, p.id DESC',
-        'price_desc' => 'p.price DESC, p.id DESC',
-        'name_asc'   => 'p.name ASC, p.id DESC'
-    ];
-    $orderBy = $sortOptions[$filters['sort'] ?? 'newest'] ?? $sortOptions['newest'];
+$module = preg_replace('/[^a-z0-9_]/i', '', $_GET['module'] ?? 'home') ?: 'home';
+$action = preg_replace('/[^a-z0-9_]/i', '', $_GET['action'] ?? 'index') ?: 'index';
 
-    // Dòng 160-164: Đếm tổng số dòng (COUNT) để tính số trang, rồi chạy getAll() lấy 10 sản phẩm của trang hiện tại
-    $total  = (int) getValue("SELECT COUNT(*) FROM products p WHERE $whereSql", $params);
-    $paging = paginate($total, $page, $perPage);
-    $items  = getAll($sql . ' LIMIT ' . (int) $paging['perPage'] . ' OFFSET ' . (int) $paging['offset'], $params);
+$adminModules = ['products', 'categories', 'brands', 'suppliers', 'receipts', 'stock'];
+
+if (in_array($module, $adminModules, true)) {
+    requireAdmin();
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    csrfCheck();
+}
 ```
-$\to$ Kết quả `$items` được trả ngược lại cho `modules/products/list.php` để vẽ ra bảng HTML!
+
+→ Giải thích:
+- `$_GET['module'] ?? 'home'`: nếu URL không có `module` (VD mở `http://localhost/camera-store/`) thì mặc định vào `home/index`.
+- `preg_replace('/[^a-z0-9_]/i', '', ...)`: xóa sạch mọi ký tự không phải chữ, số, gạch dưới. Kẻ xấu gõ `module=../../config` sẽ bị lọc thành `config`, **chống Path Traversal 100%**.
+- `$adminModules`: danh sách 6 thư mục quản trị. Hễ truy cập vào 1 trong 6 thư mục này là `requireAdmin()` chạy tự động → chưa đăng nhập Admin thì đá về `auth/login`.
+- `if (... === 'POST') { csrfCheck(); }`: **mọi form POST** trên toàn website đều bị kiểm tra `csrf_token` ngay tại cửa vào.
+
+### Dòng 35-53: Nạp file module & bắt lỗi 404 / 500
+
+```php
+$file = __DIR__ . "/modules/{$module}/{$action}.php";
+try {
+    if (is_file($file)) {
+        require $file;
+    } else {
+        http_response_code(404);
+        $pageTitle = 'Không tìm thấy trang';
+        require __DIR__ . '/templates/header.php';
+        echo '<div class="text-center py-5"><h3>404 - Trang không tồn tại</h3>...</div>';
+        require __DIR__ . '/templates/footer.php';
+    }
+} catch (Throwable $e) {
+    error_log('[ProGear Error] ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+    http_response_code(500);
+    echo '<div style="padding:40px;text-align:center;color:#f8f9fa;background:#121316;"><h3>Đã xảy ra lỗi hệ thống</h3><p>Vui lòng thử lại sau.</p></div>';
+}
+```
+
+→ Giải thích:
+- `is_file($file)`: kiểm tra file module có tồn tại thật không; có thì `require $file` để chạy, không thì trả mã HTTP `404` kèm trang thông báo thân thiện.
+- `try { ... } catch (Throwable $e)`: lưới an toàn bắt mọi lỗi bất ngờ (lỗi SQL, lỗi PHP) để ghi log bằng `error_log()` và báo lỗi gọn gàng cho người dùng thay vì màn hình trắng.
 
 ---
 
-## CHỨC NĂNG 2: LỌC & PHÂN TRANG SẢN PHẨM NGOÀI TRANG KHÁCH (CHẠY BẰNG AJAX)
+## 5. `config.php` — FILE CẤU HÌNH TRUNG TÂM
 
-Khác với trang Admin, ngoài trang Khách ([`modules/catalog/list.php`](file:///c:/xampp/htdocs/camera-store/modules/catalog/list.php)), khi khách hàng gõ tìm kiếm, tích chọn nhiều thương hiệu hoặc đổi sắp xếp thì **danh sách sản phẩm bên phải tự động cập nhật mượt mà không cần tải lại trang**.
+**File:** `config.php` (30 dòng)
+**Vai trò:** Khai báo thông tin kết nối MySQL, tự động tính địa chỉ gốc `_HOST_URL`, đặt múi giờ Việt Nam và các hằng số giới hạn nghiệp vụ.
 
-### Hành trình đi từ Frontend sang Backend:
-1. **Giao diện HTML ([`modules/catalog/list.php`](file:///c:/xampp/htdocs/camera-store/modules/catalog/list.php#L19-L90)):**
-   - Cột trái (dòng 19–62) là `<form id="catalog-filter-form">`, bên trong có ô tìm kiếm `#catalog-search-input`, các ô checkbox thương hiệu `name="brand_ids[]"` và ô ẩn `#catalog-page-input`.
-   - Cột phải (dòng 88–90) là khung `<div id="catalog-grid-box">` chứa lưới sản phẩm (được vẽ bằng file [`templates/product_grid.php`](file:///c:/xampp/htdocs/camera-store/templates/product_grid.php)).
-2. **Bắt sự kiện ở JavaScript ([`js/catalog.js`](file:///c:/xampp/htdocs/camera-store/js/catalog.js#L72-L107)):**
-   - **Khi gõ vào ô tìm kiếm (dòng 72–80):**
-     ```javascript
-     searchInput.addEventListener('input', function () {
-         clearTimeout(debounceTimer);               // Xóa bộ đếm 300ms cũ nếu người dùng vẫn đang gõ tiếp
-         debounceTimer = setTimeout(function () {
-             if (pageInput) pageInput.value = '1';  // Quay về trang 1
-             loadCatalogProducts(true);             // Gọi hàm tải sản phẩm bằng AJAX
-         }, 300);                                   // Chờ đúng 300ms sau khi ngừng tay mới gửi yêu cầu
-     });
-     ```
-   - **Khi đổi bất kỳ ô chọn Danh mục, Thương hiệu, Sắp xếp nào (dòng 83–87):**
-     ```javascript
-     filterForm.addEventListener('change', function (event) {
-         if (event.target === searchInput) return;  // Ô tìm kiếm đã xử lý riêng ở trên
-         if (pageInput) pageInput.value = '1';      // Reset về trang 1
-         loadCatalogProducts(true);                 // Gọi hàm tải sản phẩm bằng AJAX
-     });
-     ```
-3. **Hàm `loadCatalogProducts()` gửi AJAX ([`js/catalog.js`](file:///c:/xampp/htdocs/camera-store/js/catalog.js#L22-L50)):**
-   ```javascript
-   // Dòng 24-31: Thu thập toàn bộ các ô đang chọn trong #catalog-filter-form
-   var formData = new FormData(filterForm);
-   var params = new URLSearchParams();
-   formData.forEach(function (value, key) {
-       if (key !== 'module' && key !== 'action' && String(value).trim() !== '') {
-           params.append(key, String(value).trim());
-       }
-   });
-   // Dòng 34: Tạo địa chỉ gọi tới file modules/api/products.php
-   var apiUrl = hostUrl + '/index.php?module=api&action=products&' + params.toString();
-   // Dòng 38: Gọi hàm callApi() (ở js/app.js) gửi yêu cầu GET ngầm lên server
-   var data = await callApi(apiUrl, { method: 'GET' });
-   ```
-4. **Xử lý ở Backend ([`modules/api/products.php`](file:///c:/xampp/htdocs/camera-store/modules/api/products.php#L10-L22)):**
-   ```php
-   // Dòng 16: Gọi cùng hàm findProducts(..., true, ...) giống hệt trang catalog/list.php
-   $result = findProducts($filterParams, true, getInt('page', 1), PER_PAGE_SHOP);
+### Dòng 10-15: Thông tin kết nối MySQL
 
-   // Dòng 17-19: Bật bộ nhớ đệm ob_start() để hứng toàn bộ mã HTML của templates/product_grid.php vào biến $gridHtml
-   ob_start();
-   require ROOT_DIR . '/templates/product_grid.php';
-   $gridHtml = ob_get_clean();
+```php
+define('DB_HOST', getenv('DB_HOST') ?: 'localhost');
+define('DB_PORT', getenv('DB_PORT') ?: '3306');
+define('DB_NAME', getenv('DB_NAME') ?: 'camera_store_db');
+define('DB_USER', getenv('DB_USER') ?: 'root');
+define('DB_PASS', getenv('DB_PASS') !== false ? getenv('DB_PASS') : '');
+```
 
-   // Dòng 22: Đóng gói HTML đó vào JSON trả về cho trình duyệt
-   jsonResponse(['ok' => true, 'html' => $gridHtml, 'total' => (int) $result['total'], 'page' => (int) $result['page'], 'pages' => (int) $result['pages']]);
-   ```
-5. **Cập nhật lại màn hình ở JavaScript ([`js/catalog.js`](file:///c:/xampp/htdocs/camera-store/js/catalog.js#L46-L49)):**
-   ```javascript
-   gridBox.innerHTML = data.html; // Thay ruột khung danh sách sản phẩm bằng HTML mới vừa nhận
-   if (pushUrl) {
-       window.history.pushState({ query: queryStr }, '', pageUrl); // Đổi URL trên thanh địa chỉ mà không reload trang
-   }
-   ```
+→ Giải thích:
+- Mặc định dùng cấu hình XAMPP chuẩn: `localhost`, cổng `3306`, CSDL `camera_store_db`, user `root`, mật khẩu rỗng.
+- Nếu máy trường đổi cổng MySQL (VD `3307`) hoặc có mật khẩu, chỉ cần sửa đúng 5 dòng này.
+
+### Dòng 17-22: Tự động nhận diện địa chỉ website (`_HOST_URL`)
+
+```php
+$scheme   = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+$basePath = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+define('_BASE_PATH', $basePath);
+define('_HOST_URL', $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $basePath);
+define('ROOT_DIR', __DIR__);
+```
+
+→ Giải thích:
+- Tự ghép ra `_HOST_URL` (VD: `http://localhost/camera-store` hoặc `http://localhost:8080/camera-store`).
+- → LƯU Ý: Nhờ tự tính thế này, khi bạn clone sang máy trường dù đổi cổng Apache hay tên thư mục thì mọi link, ảnh, CSS vẫn tự khớp, không cần sửa tay trong từng file!
+
+### Dòng 24-30: Múi giờ & các hằng số nghiệp vụ
+
+```php
+date_default_timezone_set('Asia/Ho_Chi_Minh');
+define('PER_PAGE_SHOP', 9);          // Số sản phẩm mỗi trang ngoài cửa hàng
+define('PER_PAGE_ADMIN', 10);        // Số dòng mỗi trang trong quản trị
+define('MAX_COMPARE', 3);            // Tối đa 3 sản phẩm trong bảng so sánh
+define('MAX_RECENT', 8);             // Tối đa 8 sản phẩm đã xem gần đây
+define('UPLOAD_MAX_BYTES', 2097152); // Giới hạn ảnh tải lên: 2 MB
+```
+
+→ Giải thích: Gom toàn bộ "con số quy định" vào 1 chỗ để dễ chỉnh sửa và dùng thống nhất ở mọi file (`2097152` byte = `2 * 1024 * 1024` = 2 MB).
 
 ---
 
-## CHỨC NĂNG 3: NÚT "SO SÁNH" SẢN PHẨM (CHẠY BẰNG AJAX)
+## 6. `includes/connect.php` — KẾT NỐI MySQL BẰNG PDO + 5 HÀM CRUD
 
-### Hành trình đi từ Frontend sang Backend:
-1. **Nút bấm HTML trên thẻ sản phẩm ([`templates/product_card.php`](file:///c:/xampp/htdocs/camera-store/templates/product_card.php#L38-L40)):**
-   ```html
-   <button type="button" class="btn btn-sm <?= $inCompare ? 'btn-amber' : 'btn-outline-secondary' ?> btn-compare" data-product-id="<?= $pid ?>">
-       <i class="bi bi-arrow-left-right me-1"></i><span class="compare-label"><?= $inCompare ? 'Đã chọn' : 'So sánh' ?></span>
-   </button>
-   ```
-   - Chú ý 2 chi tiết quan trọng: class **`btn-compare`** (để JS nhận diện nút) và thuộc tính **`data-product-id="<?= $pid ?>"`** (chứa ID của sản phẩm trên thẻ đó).
-2. **Bắt sự kiện click ở JavaScript ([`js/app.js`](file:///c:/xampp/htdocs/camera-store/js/app.js#L61-L103)):**
-   ```javascript
-   // Dòng 66: Kiểm tra xem thứ người dùng vừa click có phải là nút .btn-compare không
-   var btnToggle = event.target.closest('.btn-compare');
-   if (btnToggle) {
-       var productId = btnToggle.getAttribute('data-product-id'); // Lấy ID sản phẩm từ nút bấm
-       var formData = new FormData();
-       formData.append('action', 'toggle');
-       formData.append('product_id', productId);
+**File:** `includes/connect.php` (67 dòng)
+**Vai trò:** Tạo kết nối `$pdo` an toàn và cung cấp đúng **5 hàm** để toàn bộ website nói chuyện với MySQL.
 
-       // Dòng 76: Gửi POST ngầm tới index.php?module=api&action=compare
-       var res = await callApi(apiUrl, { method: 'POST', body: formData });
-   ```
-3. **Xử lý ở Backend ([`modules/api/compare.php`](file:///c:/xampp/htdocs/camera-store/modules/api/compare.php#L28-L48)):**
-   - **Dòng 29:** Gọi `getCompareIds()` (trong `includes/functions.php` dòng 219) để lấy mảng các ID sản phẩm đang có trong `$_SESSION['compare']`.
-   - **Dòng 33–37:** Nếu `$prodId` đã có trong danh sách rồi $\to$ hiểu là người dùng bấm lần 2 để **Bỏ chọn** $\to$ lọc bỏ ID đó khỏi `$_SESSION['compare']` và trả về `'in_compare' => false`.
-   - **Dòng 38–40:** Nếu chưa có nhưng danh sách đã đủ 3 sản phẩm (`count($validIds) >= MAX_COMPARE`) $\to$ Chặn lại, trả mã lỗi **422** kèm thông báo *"Chỉ được so sánh tối đa 3 thiết bị cùng lúc"*.
-   - **Dòng 42–48:** Kiểm tra sản phẩm có đang `ACTIVE` không, nếu hợp lệ thì đẩy thêm `$prodId` vào `$_SESSION['compare']` và trả về JSON `'in_compare' => true, 'count' => ...`.
-4. **Cập nhật nút bấm ở JavaScript ([`js/app.js`](file:///c:/xampp/htdocs/camera-store/js/app.js#L85-L101)):**
-   - Dòng 85–88: Cập nhật con số trên thanh menu (`#nav-compare-count`).
-   - Dòng 92–100: Nếu `res.in_compare === true`, đổi màu nút sang vàng (`btn-amber`) và đổi chữ thành `"Đã chọn"`. Cuối cùng gọi `showMessage(res.message, 'success')` hiện thông báo góc phải màn hình.
+### Dòng 10-21: Mở kết nối PDO
 
----
+```php
+try {
+    $dsn = 'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=utf8mb4';
+    $pdo = new PDO($dsn, DB_USER, DB_PASS, [
+        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES   => false,
+    ]);
+} catch (PDOException $e) {
+    error_log('[DB Connect Error] ' . $e->getMessage());
+    die('Không thể kết nối cơ sở dữ liệu. Vui lòng kiểm tra dịch vụ MySQL.');
+}
+```
 
-## CHỨC NĂNG 4: NÚT LƯU SỬA NHANH (`✓`) TRÊN DÒNG BẢNG SẢN PHẨM ADMIN (CHẠY BẰNG AJAX)
+→ Giải thích:
+- `charset=utf8mb4`: hỗ trợ đầy đủ tiếng Việt có dấu.
+- `ERRMODE_EXCEPTION`: gặp lỗi SQL là ném ngoại lệ ngay (để `try/catch` và Transaction biết mà `rollBack()`).
+- `FETCH_ASSOC`: trả về mảng tên cột `['name' => 'Sony A7M4']` cho dễ đọc.
+- `ATTR_EMULATE_PREPARES => false`: bắt buộc MySQL chạy **Prepared Statement thật ở phía DB server**, tăng mức an toàn chống SQL Injection.
 
-Trên bảng danh sách sản phẩm Admin ([`modules/products/list.php`](file:///c:/xampp/htdocs/camera-store/modules/products/list.php#L98-L108)), mỗi dòng có 3 ô cho phép sửa trực tiếp mà không cần mở trang Sửa: **Giá bán**, **Ngưỡng báo tồn**, **Trạng thái**, đi kèm nút dấu tích xanh **`✓`**.
+### Dòng 23-67: 5 hàm truy vấn dùng chung
 
-### Hành trình đi từ Frontend sang Backend:
-1. **HTML trên mỗi dòng `<tr>` ([`modules/products/list.php`](file:///c:/xampp/htdocs/camera-store/modules/products/list.php#L98-L108)):**
-   ```html
-   <!-- Mỗi ô đều lưu giá trị gốc ban đầu vào thuộc tính data-original để nếu nhập sai thì khôi phục lại -->
-   <td><input type="number" class="form-control form-control-sm quick-price" value="<?= (int) $p['price'] ?>" data-original="<?= (int) $p['price'] ?>"></td>
-   ...
-   <td><input type="number" class="form-control form-control-sm quick-min-stock" value="<?= (int) $p['min_stock'] ?>" data-original="<?= (int) $p['min_stock'] ?>"></td>
-   <td><select class="form-select form-select-sm quick-status" data-original="<?= e($p['status']) ?>">...</select></td>
-   <td>
-       <button type="button" class="btn btn-sm btn-outline-success btn-quick-save" data-id="<?= (int) $p['id'] ?>"><i class="bi bi-check2"></i></button>
-   </td>
-   ```
-2. **Bắt sự kiện ở JavaScript ([`js/admin.js`](file:///c:/xampp/htdocs/camera-store/js/admin.js#L47-L87)):**
-   ```javascript
-   // Dòng 48-55: Khi bấm vào nút .btn-quick-save, tìm thẻ <tr> chứa nút đó (btnSave.closest('tr'))
-   // để lấy đúng 3 ô input .quick-price, .quick-min-stock, .quick-status của dòng đó
-   var row = btnSave.closest('tr');
-   var priceEl = row.querySelector('.quick-price');
-   var minEl = row.querySelector('.quick-min-stock');
-   var statusEl = row.querySelector('.quick-status');
-   var productId = btnSave.getAttribute('data-id');
+```php
+function getOne(string $sql, array $params = []): ?array {
+    global $pdo;
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $row = $stmt->fetch();
+    return $row === false ? null : $row;
+}
 
-   // Dòng 58-65: Đóng gói vào FormData và gửi POST tới index.php?module=api&action=quick_edit
-   var res = await callApi(url, { method: 'POST', body: formData });
-   ```
-3. **Xử lý ở Backend ([`modules/api/quick_edit.php`](file:///c:/xampp/htdocs/camera-store/modules/api/quick_edit.php#L15-L39)):**
-   - **Dòng 16–18:** Kiểm tra nếu dữ liệu gửi lên có chứa trường `quantity` $\to$ Chặn ngay với mã lỗi **422** (vì tồn kho bắt buộc phải qua phiếu nhập hoặc xuất kho để có lịch sử `stock_logs`).
-   - **Dòng 26–28:** Kiểm tra `$price >= 0`, `$minStock >= 0`, `$status` thuộc `['ACTIVE', 'INACTIVE']`. Nếu Admin gõ giá âm (`-5000`), trả về `ok: false` mã **422**.
-   - **Dòng 35–39:** Chạy câu lệnh `execute('UPDATE products SET price = ?, min_stock = ?, status = ? WHERE id = ?', ...)` rồi tính lại nhãn tồn kho mới (`$badge`) trả về JSON.
-4. **Phản hồi trên màn hình ở JavaScript ([`js/admin.js`](file:///c:/xampp/htdocs/camera-store/js/admin.js#L68-L86)):**
-   - **Nếu lỗi (`!res.ok` - dòng 68–75):** Tự động lấy giá trị cũ trong `data-original` gán trả lại cho 3 ô input (`priceEl.value = priceEl.getAttribute('data-original')`) và hiện thông báo đỏ.
-   - **Nếu thành công (dòng 77–86):** Cập nhật `data-original` bằng giá trị mới, thay nhãn tồn kho `.badge-stock` mới (ví dụ khi tăng ngưỡng báo tồn lên cao hơn số tồn hiện tại thì nhãn đổi ngay sang vàng *"Sắp hết"*) và hiện thông báo xanh.
+function getAll(string $sql, array $params = []): array { ... return $stmt->fetchAll(); }
+function getValue(string $sql, array $params = [])     { ... return $stmt->fetchColumn(); }
+function insert(string $sql, array $params = []): int  { ... return (int) $pdo->lastInsertId(); }
+function execute(string $sql, array $params = []): int { ... return $stmt->rowCount(); }
+```
+
+→ Giải thích từng hàm:
+- `getOne($sql, $params)`: lấy **1 dòng** (VD: tìm user đăng nhập, xem chi tiết 1 sản phẩm). Không có thì trả `null`.
+- `getAll($sql, $params)`: lấy **nhiều dòng** dạng mảng (VD: danh sách sản phẩm, danh mục). Không có thì trả `[]`.
+- `getValue($sql, $params)`: lấy **1 ô giá trị đơn** (VD: `SELECT COUNT(*) FROM products`).
+- `insert($sql, $params)`: chạy lệnh `INSERT` và trả về **ID tự tăng (`lastInsertId`)** vừa tạo (VD: tạo phiếu nhập xong lấy ngay `$receiptId` để thêm các dòng chi tiết).
+- `execute($sql, $params)`: chạy `UPDATE` hoặc `DELETE`, trả về số dòng bị ảnh hưởng (`rowCount`).
+
+→ LƯU Ý: Cả 5 hàm đều dùng `prepare($sql)` + `execute($params)` với dấu `?` nên **100% câu truy vấn trong toàn dự án đều chống SQL Injection**.
 
 ---
 
-## CHỨC NĂNG 5: THÊM MỚI / SỬA SẢN PHẨM + KIỂM TRA TRÙNG MÃ SKU + THÊM DÒNG THÔNG SỐ
+## 7. `includes/functions.php` — BỘ HÀM DÙNG CHUNG TOÀN HỆ THỐNG
 
-Khi Admin bấm nút **"Thêm sản phẩm mới"** hoặc nút cây bút **"Sửa"** trên bảng sản phẩm, trình duyệt mở trang [`modules/products/form.php`](file:///c:/xampp/htdocs/camera-store/modules/products/form.php). Trên trang này có **3 cơ chế phối hợp**:
+**File:** `includes/functions.php` (247 dòng)
+**Vai trò:** Thư viện tiện ích gồm 7 nhóm hàm mà mọi module đều gọi lại để tránh viết lặp code.
 
-### 5.1. Khi gõ vào ô Mã SKU $\to$ Tự động kiểm tra trùng bằng AJAX
-- **HTML ([`modules/products/form.php`](file:///c:/xampp/htdocs/camera-store/modules/products/form.php#L52-L54)):** Ô `<input id="sku-input" name="code">` và thẻ chữ `<div id="sku-feedback">` nằm ngay bên dưới.
-- **JS ([`js/admin.js`](file:///c:/xampp/htdocs/camera-store/js/admin.js#L20-L44)):** Lắng nghe sự kiện `input` trên `#sku-input`, chờ 300ms sau khi dừng gõ rồi gọi GET tới `index.php?module=api&action=sku_check&code=...&id=...`.
-- **PHP ([`modules/api/sku_check.php`](file:///c:/xampp/htdocs/camera-store/modules/api/sku_check.php#L11-L20)):**
+### Dòng 10-26: Nhóm 1 — Điều hướng, chống XSS, định dạng tiền & ảnh
+
+```php
+function url(string $module, string $action = 'index', array $params = []): string {
+    $query = array_merge(['module' => $module, 'action' => $action], $params);
+    $clean = array_filter($query, fn($v) => $v !== '' && $v !== null && $v !== []);
+    return _HOST_URL . '/index.php?' . http_build_query($clean);
+}
+function redirect(string $url): never { header('Location: ' . $url); exit; }
+function redirectTo(string $module, string $action = 'index', array $params = []): never { redirect(url($module, $action, $params)); }
+function e($text): string { return htmlspecialchars((string) ($text ?? ''), ENT_QUOTES, 'UTF-8'); }
+function formatMoney($amount): string { return number_format((float) $amount, 0, ',', '.') . ' đ'; }
+
+function imageUrl($path): string {
+    $path = trim((string) ($path ?? ''));
+    if ($path === '') { return _HOST_URL . '/images/products/default-gear.svg'; }
+    if (str_starts_with($path, 'uploads/') || str_starts_with($path, 'images/')) { return _HOST_URL . '/' . $path; }
+    return _HOST_URL . '/images/products/' . $path;
+}
+```
+
+→ Giải thích:
+- `url('catalog', 'detail', ['id' => 5])` → tự tạo chuỗi `http://localhost/camera-store/index.php?module=catalog&action=detail&id=5` (tự bỏ các tham số rỗng để URL sạch).
+- `redirect()` / `redirectTo()`: gửi header `Location:` rồi `exit;` ngay (bắt buộc có `exit` để PHP không chạy tiếp code bên dưới).
+- `e($text)`: hàm ngắn gọn bọc `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')`. **Mọi chữ in ra HTML đều phải bọc qua `e(...)`** để biến `<script>` thành `&lt;script&gt;` → chống XSS 100%.
+- `formatMoney(52000000)` → `52.000.000 đ`.
+- `imageUrl($path)`: nếu sản phẩm chưa có ảnh thì hiện ảnh mặc định `default-gear.svg`; nếu là ảnh admin mới upload (`uploads/products/...`) thì lấy trong `uploads/`; nếu là ảnh mẫu có sẵn (`sony-a7m4.svg`) thì lấy trong `images/products/`.
+
+### Dòng 28-40: Nhóm 2 — Flash Message
+
+```php
+function setFlash(string $type, string $message): void { $_SESSION['flashes'][] = ['type' => $type, 'message' => $message]; }
+function getFlashes(): array {
+    $flashes = $_SESSION['flashes'] ?? [];
+    unset($_SESSION['flashes']);
+    return $flashes;
+}
+```
+
+→ Giải thích:
+- `setFlash('success', 'Đã lưu thành công')` bỏ thông báo vào `$_SESSION['flashes']`.
+- Sau khi `redirect()` sang trang mới, `header.php` gọi `getFlashes()` để đọc ra hiển thị **đúng 1 lần** rồi `unset($_SESSION['flashes'])` xóa luôn. Bấm F5 sẽ không hiện lại thông báo cũ nữa.
+
+### Dòng 42-64: Nhóm 3 — Bảo mật CSRF & Kiểm tra đăng nhập Admin
+
+```php
+function csrfToken(): string {
+    if (empty($_SESSION['csrf_token'])) { $_SESSION['csrf_token'] = bin2hex(random_bytes(32)); }
+    return $_SESSION['csrf_token'];
+}
+function csrfField(): string { return '<input type="hidden" name="csrf_token" value="' . e(csrfToken()) . '">'; }
+function csrfCheck(bool $asJson = false): void {
+    $token = $_POST['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+    if (!is_string($token) || $token === '' || !hash_equals(csrfToken(), $token)) {
+        setFlash('error', 'Phiên biểu mẫu không hợp lệ hoặc đã hết hạn.');
+        redirect($_SERVER['HTTP_REFERER'] ?? url('home'));
+    }
+}
+function isLogin(): bool { return !empty($_SESSION['user']) && (($_SESSION['user']['role'] ?? '') === 'ADMIN'); }
+function currentUser(): ?array { return isLogin() ? $_SESSION['user'] : null; }
+function requireAdmin(bool $asJson = false): void {
+    if (!isLogin()) {
+        setFlash('error', 'Vui lòng đăng nhập tài khoản quản trị để tiếp tục.');
+        redirectTo('auth', 'login');
+    }
+}
+```
+
+→ Giải thích:
+- `random_bytes(32)` + `bin2hex()` sinh chuỗi ngẫu nhiên 64 ký tự hex an toàn mật mã, lưu trong Session.
+- `csrfField()` in thẻ `<input type="hidden" name="csrf_token" ...>` đặt bên trong mọi `<form method="post">`.
+- `hash_equals()` so sánh 2 chuỗi theo thời gian cố định (chống tấn công đo thời gian Timing Attack).
+- `isLogin()` kiểm tra vừa có `$_SESSION['user']` vừa đúng `role === 'ADMIN'`.
+
+### Dòng 66-104: Nhóm 4 & 5 — Đọc Input, Validate, Nhãn tồn kho & Phân trang
+
+```php
+function post(string $key, string $default = ''): string { return isset($_POST[$key]) && is_scalar($_POST[$key]) ? trim((string) $_POST[$key]) : $default; }
+function get(string $key, string $default = ''): string  { return isset($_GET[$key]) && is_scalar($_GET[$key]) ? trim((string) $_GET[$key]) : $default; }
+function postInt(string $key, int $default = 0): int     { return isset($_POST[$key]) && is_numeric($_POST[$key]) ? (int) $_POST[$key] : $default; }
+function getInt(string $key, int $default = 0): int      { return isset($_GET[$key]) && is_numeric($_GET[$key]) ? (int) $_GET[$key] : $default; }
+function isPhone(string $phone): bool { return (bool) preg_match('/^0\d{9,10}$/', $phone); }
+function isEmail(string $email): bool { return (bool) filter_var($email, FILTER_VALIDATE_EMAIL); }
+function textLength(string $text): int { return mb_strlen($text, 'UTF-8'); }
+```
+
+→ Giải thích:
+- `post()`, `get()`, `postInt()`, `getInt()` giúp đọc dữ liệu từ form/URL an toàn, tự `trim()` khoảng trắng thừa và kiểm tra `is_scalar` (tránh lỗi nếu kẻ xấu gửi mảng `name[]=abc`).
+- `textLength()` dùng `mb_strlen(..., 'UTF-8')` để đếm đúng số ký tự tiếng Việt (không bị `strlen()` đếm sai theo byte).
+- `stockInfo()` & `stockBadge()` (dòng 76-85): quy đổi `(quantity, min_stock, status)` thành 4 trạng thái màu Bootstrap:
+  - `INACTIVE` → xám (`Ngừng kinh doanh`)
+  - `quantity <= 0` → đỏ (`Hết hàng`)
+  - `0 < quantity <= min_stock` → vàng (`Sắp hết`)
+  - Còn lại → xanh lá (`Còn hàng`)
+- `paginate()` & `renderPagination()` (dòng 86-104): tính tổng số trang `ceil($total / $perPage)`, tính `$offset = ($page - 1) * $perPage` và in thanh nút phân trang Bootstrap giữ nguyên các tham số lọc trên URL.
+
+### Dòng 106-180: Nhóm 6 — Bộ máy lọc sản phẩm dùng chung (`findProducts`)
+
+```php
+function buildProductWhere(array $filters, bool $isShop): array { ... }
+function applyPriceAndStockWhere(array $filters, array &$conditions, array &$params): void { ... }
+function findProducts(array $filters, bool $isShop = true, int $page = 1, int $perPage = 9): array { ... }
+function attachSpecs(array &$products): void { ... }
+```
+
+→ Giải thích:
+- Dùng chung cho **cả 3 nơi**: Trang chủ (`home/index.php`), Danh mục khách (`catalog/list.php`) và Quản trị sản phẩm + Xuất CSV (`products/list.php`, `products/export.php`).
+- **Điểm hay 1 (Lọc danh mục cha ra cả danh mục con — dòng 124):**
+  `(p.category_id = ? OR p.category_id IN (SELECT id FROM categories WHERE parent_id = ?))`
+  → VD: Chọn danh mục cha "Thân máy ảnh" sẽ hiện cả "Máy ảnh Mirrorless" và "Máy ảnh DSLR".
+- **Điểm hay 2 (Tự đảo giá nếu nhập ngược — dòng 143):** nếu khách nhập `price_min > price_max`, PHP tự hoán đổi 2 số để không bị rỗng kết quả.
+- **Điểm hay 3 (Chống lỗi N+1 query — `attachSpecs()` dòng 169-180):** thay vì chạy 9 câu SQL riêng để lấy thông số cho 9 sản phẩm, nó gom 9 ID lại chạy **đúng 1 câu `WHERE product_id IN (?, ?, ...)`** rồi ghép 3 thông số đầu vào từng sản phẩm.
+
+### Dòng 182-227: Cây danh mục 2 cấp, Đã xem gần đây & Danh sách So sánh
+
+- `getCategoryTree()` (dòng 182-200): đọc bảng `categories`, xếp danh mục gốc (`parent_id IS NULL`, `level = 0`) lên trước rồi kẹp ngay danh mục con (`level = 1`, thêm tiền tố `'— '`) phía dưới.
+- `pushRecent($productId)` & `getRecentProducts()` (dòng 202-217): lưu tối đa `MAX_RECENT = 8` ID sản phẩm vừa xem vào `$_SESSION['recent']` (đưa sản phẩm mới xem lên đầu bằng `array_unshift`).
+- `getCompareIds()` (dòng 219-227): đọc `$_SESSION['compare']`, tự động lọc lại chỉ giữ các sản phẩm còn tồn tại và đang `ACTIVE` trong DB (tránh lỗi nếu Admin vừa ẩn/xóa sản phẩm mà khách đang chọn so sánh).
+
+### Dòng 229-247: Nhóm 7 — Upload & xóa ảnh an toàn
+
+```php
+function saveProductImage(array $file): string {
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) { throw new Exception('Tải file ảnh thất bại.'); }
+    if (($file['size'] ?? 0) <= 0 || $file['size'] > UPLOAD_MAX_BYTES) { throw new Exception('Kích thước ảnh không được vượt quá 2 MB.'); }
+    $tmp     = $file['tmp_name'] ?? '';
+    $finfo   = finfo_open(FILEINFO_MIME_TYPE);
+    $mime    = finfo_file($finfo, $tmp);
+    finfo_close($finfo);
+    $allowed = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+    if (!isset($allowed[$mime]) || @getimagesize($tmp) === false) { throw new Exception('Chỉ chấp nhận file ảnh thật JPG, PNG hoặc WEBP (từ chối SVG).'); }
+    $name = bin2hex(random_bytes(16)) . '.' . $allowed[$mime];
+    if (!move_uploaded_file($tmp, ROOT_DIR . '/uploads/products/' . $name)) { throw new Exception('Không thể lưu file ảnh lên máy chủ.'); }
+    return 'uploads/products/' . $name;
+}
+```
+
+→ LƯU Ý (câu hỏi bảo mật rất hay bị hỏi):
+- **Tại sao không kiểm tra đuôi file `.jpg` ở `$_FILES['name']`?** Vì kẻ xấu dễ dàng đổi tên file `shell.php` thành `shell.jpg` để qua mặt.
+- Hàm này kiểm tra **3 lớp bảo vệ**: (1) Dung lượng ≤ 2MB, (2) Đọc chữ ký byte thật của file bằng `finfo_file()` + `getimagesize()`, (3) Tự đặt tên file mới ngẫu nhiên `random_bytes(16)` và lưu vào `uploads/products/` (nơi đã có `.htaccess` cấm chạy PHP).
+
+---
+
+## 8. `includes/stock.php` — NGHIỆP VỤ TỒN KHO & PHIẾU NHẬP (TRANSACTION)
+
+**File:** `includes/stock.php` (116 dòng)
+**Vai trò:** Trái tim nghiệp vụ kho của dự án. **Mọi thay đổi cột `products.quantity` trên toàn website đều bắt buộc đi qua file này.**
+
+### Dòng 11-47: Hàm `changeStock()` — Thay đổi tồn kho + Khóa dòng `FOR UPDATE` + Ghi nhật ký
+
+```php
+$ownTx = !$pdo->inTransaction();
+if ($ownTx) { $pdo->beginTransaction(); }
+try {
+    // BƯỚC 1: Khóa dòng sản phẩm bằng FOR UPDATE để chống 2 người xuất kho cùng lúc
+    $row = getOne('SELECT id, quantity FROM products WHERE id = ? FOR UPDATE', [$productId]);
+    if (!$row) { throw new Exception('Không tìm thấy sản phẩm cần cập nhật tồn kho.'); }
+
+    // BƯỚC 2: Tính tồn kho sau biến động và chặn tuyệt đối tồn kho âm
+    $before = (int) $row['quantity'];
+    $after  = $before + $delta;
+    if ($after < 0) { throw new Exception("Tồn kho không đủ (hiện còn {$before}, cần trừ " . abs($delta) . ').'); }
+
+    // BƯỚC 3: Cập nhật số tồn mới và ghi nhật ký vào bảng stock_logs
+    execute('UPDATE products SET quantity = ? WHERE id = ?', [$after, $productId]);
+    insert('INSERT INTO stock_logs (product_id, user_id, type, change_qty, quantity_before, quantity_after, reason, receipt_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [$productId, $userId, $type, $delta, $before, $after, $reason, $receiptId]);
+    if ($ownTx) { $pdo->commit(); }
+    return $after;
+} catch (Throwable $e) {
+    if ($ownTx && $pdo->inTransaction()) { $pdo->rollBack(); }
+    throw $e;
+}
+```
+
+→ Giải thích:
+- `$ownTx = !$pdo->inTransaction()`: rất thông minh — nếu `changeStock()` được gọi lẻ (từ nút Xuất kho) thì nó tự mở và `commit()` Transaction riêng; còn nếu được gọi bên trong `createReceipt()` (đã mở Transaction lớn sẵn) thì nó dùng chung Transaction đó!
+- `SELECT ... FOR UPDATE`: khóa cứng dòng sản phẩm trong MySQL InnoDB cho đến khi `commit()`. Nếu 2 nhân viên cùng bấm xuất kho 1 sản phẩm đang còn 1 cái, người thứ 2 phải chờ người thứ 1 xong rồi đọc lại số tồn `0` → bị chặn ngay, **không bao giờ bị âm kho**.
+- Luôn cập nhật `products.quantity` **đồng thời** với ghi `stock_logs` (nếu 1 trong 2 lỗi thì `rollBack()` hủy cả hai).
+
+### Dòng 50-110: Hàm `validateReceiptInput()` & `createReceipt()` — Lập phiếu nhập nhiều dòng
+
+- `validateReceiptInput()` (dòng 50-75): kiểm tra nhà cung cấp tồn tại, ngày nhập đúng định dạng `Y-m-d` và không ở tương lai, có ít nhất 1 dòng hàng, số lượng `1..100000`, giá nhập `>= 0`, và dùng mảng `$seen[$pid]` **chặn chọn trùng cùng 1 sản phẩm trên 2 dòng**.
+- `createReceipt()` (dòng 78-110):
+  1. `usort($lines, ...)` sắp xếp các dòng theo `product_id` tăng dần trước khi khóa `FOR UPDATE` (kỹ thuật chuẩn để **chống Deadlock** khi 2 phiếu nhập cùng lúc).
+  2. Mở Transaction → `INSERT` đầu phiếu vào `import_receipts` với `total_amount = 0` để lấy `$receiptId`.
+  3. Duyệt từng dòng: **server tự tính** `$subtotal = $qty * $price` (không tin số tiền tính sẵn từ trình duyệt!), `INSERT` vào `import_receipt_details`, gọi `changeStock($pid, $qty, 'IMPORT', ...)` để cộng tồn + ghi log.
+  4. `UPDATE import_receipts SET total_amount = ?` → `commit()`. Nếu có bất kỳ dòng nào lỗi → `rollBack()` sạch sẽ cả phiếu.
+
+### Dòng 113-116: Hàm `countLowOrOut()`
+
+```php
+function countLowOrOut(): int {
+    return (int) getValue("SELECT COUNT(*) FROM products WHERE status = 'ACTIVE' AND (quantity = 0 OR (min_stock > 0 AND quantity <= min_stock))");
+}
+```
+
+→ Giải thích: Đếm số sản phẩm đang kinh doanh bị hết hàng hoặc sắp hết hàng để gắn con số cảnh báo màu đỏ bên cạnh mục **Sản phẩm** trên thanh menu Admin (`templates/header.php`).
+
+---
+
+## 9. NHÓM GIAO DIỆN DÙNG CHUNG (`templates/`)
+
+### 9.1. `templates/header.php` (96 dòng) — Đầu trang & Navbar Khách / Admin
+- **Dòng 10-15:** Tính biến `$isAdminArea` (xem `$module` hiện tại có thuộc 6 module quản trị không), đếm số SP đang so sánh (`$compareCount`), đếm cảnh báo tồn kho (`$alertCount`), và lấy danh sách Flash message (`getFlashes()`).
+- **Dòng 24-27:** Nạp Bootstrap 5.3.3, Bootstrap Icons 1.11.3, Font Be Vietnam Pro và `templates/assets/css/style.css`.
+- **Dòng 40-84:** Chia 2 nhánh menu rõ ràng:
+  - Nếu đang ở khu vực Admin và đã đăng nhập: hiện 6 mục quản trị (`Sản phẩm`, `Danh mục`, `Thương hiệu`, `Nhà cung cấp`, `Phiếu nhập`, `Lịch sử kho`), nút về `Cửa hàng` và form `POST` **Đăng xuất** (có `csrfField()`).
+  - Ngược lại (Khu vực Khách): hiện thanh tìm kiếm `GET` (`module=catalog&action=list&q=...`), menu `Trang chủ`, `Danh mục`, `So sánh (x/3)` và nút `Quản trị`.
+- **Dòng 89-96:** Mở `<main>` và dùng `foreach ($flashes as $flash)` in hộp thông báo Alert Bootstrap (xanh/đỏ/vàng) có nút đóng `×`.
+
+### 9.2. `templates/footer.php` (23 dòng) — Chân trang & nạp JS
+- **Dòng 11-18:** Đóng `</main>` và in `<footer>` nền tối.
+- **Dòng 20-21:** Nạp `bootstrap.bundle.min.js` (để chạy Modal, Alert, Navbar mobile) và **chỉ nạp `js/admin.js` khi đang ở các trang quản trị** (`products`, `categories`, `brands`, `suppliers`, `receipts`). Trang khách **không nạp file JS tự viết nào**.
+
+### 9.3. `templates/product_card.php` (50 dòng) & `templates/product_grid.php` (37 dòng)
+- `product_card.php`: Vẽ 1 thẻ `.card` sản phẩm gồm ảnh, mã SKU, `stockBadge($product)`, tên hãng/danh mục, tên SP, tối đa 3 thông số kỹ thuật, giá bán và 2 nút:
+  - **Nút So sánh (dòng 38-45):** là 1 `<form method="post" action="index.php?module=compare&action=update">` kèm `csrfField()`, `compare_action=toggle`, `product_id`. Bấm vào sẽ gửi POST thuần lên server, không dùng AJAX.
+  - **Nút Chi tiết:** thẻ `<a>` mở `catalog/detail&id=...`.
+- `product_grid.php`: Nhận mảng `$result` từ `findProducts()`, hiện dòng "Tìm thấy X thiết bị", lặp `foreach ($items as $product)` nạp `product_card.php`, rồi in thanh phân trang bằng `renderPagination(...)`.
+
+### 9.4. `templates/assets/css/style.css` (24 dòng)
+- Chỉ bổ sung 3 class nhỏ (`.product-thumb-wrap`, `.product-thumb`, `.is-loading`) để giữ khung ảnh sản phẩm cao cố định `190px` và căn giữa gọn gàng bằng `object-fit: contain`. Toàn bộ giao diện còn lại dùng 100% class mặc định của **Bootstrap 5.3**.
+
+---
+
+## 10. NHÓM KHÁCH HÀNG (`modules/home/`, `modules/catalog/`, `modules/compare/`)
+
+### 10.1. `modules/home/index.php` (93 dòng) — Trang chủ
+- **Dòng 11-16 (`[BE]`):** Lấy danh sách danh mục gốc (`parent_id IS NULL`), kèm câu truy vấn con `(SELECT COUNT(*) ...)` đếm tổng số sản phẩm `ACTIVE` của cả danh mục cha lẫn danh mục con.
+- **Dòng 19-22 (`[BE]`):** Gọi `findProducts(['sort' => 'newest'], true, 1, 6)` lấy 6 thiết bị mới cập nhật nhất, gọi `getCompareIds()` và `getRecentProducts()`.
+- **Dòng 28-91 (`[FE]`):** Vẽ 4 khu vực: Hero banner → 5 ô Danh mục → lưới 6 Thiết bị mới (tái sử dụng `templates/product_card.php`) → mục "Đã xem gần đây" (chỉ hiện nếu `!empty($recentProducts)`, có form `POST` bấm xóa lịch sử gửi tới `catalog/clear_recent`).
+
+### 10.2. `modules/catalog/list.php` (93 dòng) — Danh mục & Bộ lọc sản phẩm
+- **Dòng 11-18 (`[BE]`):**
   ```php
-  // Tìm xem có sản phẩm nào KHÁC (id <> ?) đang dùng mã code này không
-  $existing = getOne('SELECT id, name FROM products WHERE code = ? AND id <> ?', [$code, $productId]);
+  $rawBrands      = $_GET['brand_ids'] ?? [];
+  $selectedBrands = array_values(array_filter(array_map('intval', is_array($rawBrands) ? $rawBrands : [$rawBrands]), fn($id) => $id > 0));
+  $filterParams   = ['q' => get('q'), 'category_id' => getInt('category_id'), 'brand_ids' => $selectedBrands, 'price_min' => get('price_min'), 'price_max' => get('price_max'), 'stock' => get('stock'), 'sort' => get('sort', 'newest')];
+  $result         = findProducts($filterParams, true, getInt('page', 1), PER_PAGE_SHOP);
   ```
-  - Nếu có (`$existing` khác null) $\to$ JS đổi màu chữ `#sku-feedback` sang đỏ (`text-danger`): *"Mã SKU đã được dùng cho: ..."*.
-  - Nếu chưa có $\to$ JS đổi màu chữ sang xanh (`text-success`): *"Mã SKU hợp lệ, có thể sử dụng"*.
+  → Giải thích: Đọc toàn bộ điều kiện lọc từ `$_GET`, ép mảng `brand_ids[]` sang số nguyên dương, gọi `findProducts(..., true, ..., 9)` để chỉ lấy sản phẩm `ACTIVE`, 9 sản phẩm/trang.
+- **Dòng 28-91 (`[FE]`):** Chia 2 cột: cột trái (`col-lg-3`) là `<form method="get" action=".../index.php">` có 2 thẻ ẩn `module=catalog`, `action=list` cùng các ô lọc (Từ khóa, Danh mục, Checkbox nhiều thương hiệu `brand_ids[]`, Khoảng giá, Tình trạng kho, Sắp xếp) và nút **Áp dụng bộ lọc**; cột phải (`col-lg-9`) nhúng `templates/product_grid.php`.
+→ LƯU Ý: Vì dùng `method="get"`, mọi điều kiện lọc đều hiện trên URL nên khách có thể copy link gửi bạn bè hoặc bấm F5 vẫn giữ nguyên kết quả lọc.
 
-### 5.2. Khi bấm nút "+ Thêm dòng thông số" hoặc nút `X` xóa dòng thông số
-- **JS ([`js/admin.js`](file:///c:/xampp/htdocs/camera-store/js/admin.js#L105-L126)):**
-  - Khi bấm `#btn-add-spec`: Dùng `firstRow.cloneNode(true)` nhân bản dòng thông số đầu tiên (gồm 2 ô `name="spec_name[]"` và `name="spec_value[]"`), xóa trắng chữ bên trong rồi gắn thêm vào cuối `#specs-container`.
-  - Nhờ đặt tên là mảng `spec_name[]` và `spec_value[]`, khi bấm Lưu, PHP sẽ nhận được toàn bộ các dòng thông số dưới dạng 2 mảng `$_POST['spec_name']` và `$_POST['spec_value']`.
+### 10.3. `modules/catalog/detail.php` (138 dòng) — Chi tiết sản phẩm & Gợi ý cùng Ngàm
+- **Dòng 12-28 (`[BE]`):** Đọc `id` từ URL, truy vấn sản phẩm `WHERE p.id = ? AND p.status = 'ACTIVE'`. Nếu không tìm thấy (hoặc sản phẩm đã ngừng kinh doanh `INACTIVE`) → trả `http_response_code(404)` và dừng.
+- **Dòng 31-34 (`[BE]`):** Gọi `pushRecent($productId)` lưu vào lịch sử đã xem, lấy danh sách thông số từ `product_specs`.
+- **Dòng 37-65 (`[BE]` — Thuật toán gợi ý thiết bị tương thích cùng Ngàm):**
+  ```php
+  foreach ($specs as $spec) {
+      if (mb_strtolower(trim($spec['spec_name']), 'UTF-8') === 'ngàm') {
+          $mountValue = trim($spec['spec_value']);
+          break;
+      }
+  }
+  ```
+  → Giải thích: Quét xem sản phẩm có thông số tên `"Ngàm"` (VD: `Sony E`, `Canon RF`) không. Nếu có → `SELECT DISTINCT` tối đa 4 sản phẩm `ACTIVE`, **khác danh mục** (`p.category_id <> ?`) nhưng **cùng Ngàm** (`ps.spec_value = ?`), ưu tiên hàng còn tồn (`ORDER BY (p.quantity > 0) DESC`). VD: xem Body Sony A7M4 (ngàm Sony E) sẽ tự gợi ý ống kính ngàm Sony E! Nếu không có ngàm → lấy 4 sản phẩm cùng danh mục thay thế.
+- **Dòng 71-136 (`[FE]`):** In Breadcrumb → khung thông tin + giá + nút POST So sánh → bảng thông số kỹ thuật → lưới 4 sản phẩm gợi ý.
 
-### 5.3. Khi bấm nút "Lưu thông tin sản phẩm" (Form POST)
-- **Điểm xuất phát:** Thẻ `<form method="post" action="index.php?module=products&action=save" enctype="multipart/form-data">` ở [`modules/products/form.php`](file:///c:/xampp/htdocs/camera-store/modules/products/form.php#L46).
-- **Chuyển sang Backend ([`modules/products/save.php`](file:///c:/xampp/htdocs/camera-store/modules/products/save.php#L10-L96)):**
-  - **Bước 1 (Dòng 11–28):** Đọc toàn bộ các ô input (`id`, `code`, `name`, `category_id`, `brand_id`, `supplier_id`, `price`, `min_stock`, `initial_quantity`, `status`, `description`) và đọc 2 mảng thông số `spec_name[]`, `spec_value[]` ghép vào mảng `$specs`.
-  - **Bước 2 (Dòng 30–42):** Kiểm tra tính hợp lệ (tên rỗng, giá âm, trùng mã SKU, sai danh mục/nhà cung cấp). Nếu có lỗi thì lưu dữ liệu vừa nhập vào `$_SESSION['old_product']` rồi chuyển hướng quay lại `form.php` để Admin không phải gõ lại từ đầu.
-  - **Bước 3 (Dòng 44–54):** Nếu Admin có chọn file ảnh mới trong `$_FILES['image']`, gọi hàm [`saveProductImage($_FILES['image'])`](file:///c:/xampp/htdocs/camera-store/includes/functions.php#L230-L242) để kiểm tra dung lượng `<= 2MB`, kiểm tra MIME thật bằng `finfo_file()`, từ chối ảnh `.svg` hoặc file `.php` giả mạo, và lưu vào `uploads/products/`.
-  - **Bước 4 (Dòng 56–95):** Mở `$pdo->beginTransaction()`:
-    - Nếu là **Sửa (`$isEdit`)**: chạy `execute('UPDATE products SET ... WHERE id = ?')` (tuyệt đối không đụng vào cột `quantity`).
-    - Nếu là **Thêm mới (`!$isEdit`)**: chạy `insert('INSERT INTO products ... quantity = 0 ...')` lấy `$productId` mới. Nếu Admin nhập **Tồn đầu kỳ (`$initialQty > 0`)**, gọi luôn hàm `changeStock($productId, $initialQty, 'ADJUSTMENT', 'Tồn đầu kỳ khi tạo sản phẩm', ...)` để vừa cộng tồn kho vừa ghi vào bảng `stock_logs`.
-    - Xóa thông số cũ (`DELETE FROM product_specs WHERE product_id = ?`) và chèn lại từng dòng trong mảng `$specs` vào bảng `product_specs`.
-    - Gọi `$pdo->commit()` hoàn tất giao dịch và chuyển hướng về danh sách sản phẩm!
+### 10.4. `modules/catalog/clear_recent.php` (21 dòng) — Xóa lịch sử xem
+- Thuần `[BE]`: gọi `unset($_SESSION['recent'])`, `setFlash('info', ...)` rồi `redirectTo('home')`.
 
----
+### 10.5. `modules/compare/update.php` (60 dòng) — Xử lý Thêm / Bỏ / Xóa So sánh (POST thuần)
+- **Dòng 10-16:** Chỉ nhận `POST` (gõ GET thì đẩy về `compare/index`). Đọc `compare_action` (`toggle` | `remove` | `clear`), `product_id` và địa chỉ trang trước `$backUrl = $_SERVER['HTTP_REFERER'] ?? url('compare', 'index')`.
+- **Dòng 18-29:** Nếu `clear` → gán `$_SESSION['compare'] = []`; nếu `remove` → lọc bỏ `$prodId` khỏi mảng session.
+- **Dòng 32-59:** Nếu `toggle`:
+  - Nếu đã có trong danh sách → gỡ ra.
+  - Nếu chưa có nhưng đã đủ `MAX_COMPARE` (3 sản phẩm) → `setFlash('error', ...)` và quay lại.
+  - Kiểm tra sản phẩm còn tồn tại & `ACTIVE` trong DB → thêm vào `$_SESSION['compare']`, `setFlash('success', ...)` rồi `redirect($backUrl)`.
 
-## CHỨC NĂNG 6: NÚT "XUẤT / ĐIỀU CHỈNH KHO" (`⇄`) TRÊN BẢNG SẢN PHẨM ADMIN
-
-### Hành trình đi từ Frontend sang Backend:
-1. **Nút bấm trên dòng sản phẩm ([`modules/products/list.php`](file:///c:/xampp/htdocs/camera-store/modules/products/list.php#L109)):**
-   ```html
-   <button type="button" class="btn btn-sm btn-outline-warning btn-open-adjust"
-           data-bs-toggle="modal" data-bs-target="#adjustModal"
-           data-id="<?= (int) $p['id'] ?>" data-name="<?= e($p['name']) ?>" data-qty="<?= (int) $p['quantity'] ?>">
-       <i class="bi bi-arrow-left-right"></i>
-   </button>
-   ```
-2. **JS điền thông tin sản phẩm vào hộp thoại Modal ([`js/admin.js`](file:///c:/xampp/htdocs/camera-store/js/admin.js#L93-L101)):**
-   Khi bạn bấm nút `⇄` ở dòng sản phẩm nào, đoạn JS này đọc `data-id`, `data-name`, `data-qty` trên nút vừa bấm và điền vào ô ẩn `#adjust-product-id`, tên `#adjust-product-name` và số tồn hiện tại `#adjust-product-qty` bên trong hộp thoại `#adjustModal`.
-3. **Khi bấm nút "Ghi nhận" trong Modal $\to$ Gửi POST sang [`modules/products/adjust.php`](file:///c:/xampp/htdocs/camera-store/modules/products/adjust.php#L10-L41):**
-   ```php
-   // Dòng 21-31: Quy đổi loại giao dịch thành số lượng thay đổi ($delta mang dấu + hoặc -)
-   if ($adjustType === 'EXPORT') {
-       $delta   = -$quantity; // Xuất kho -> trừ tồn (số âm)
-       $logType = 'EXPORT';
-   } elseif ($adjustType === 'ADJUSTMENT_SUB') {
-       $delta   = -$quantity; // Kiểm kê giảm -> trừ tồn (số âm)
-       $logType = 'ADJUSTMENT';
-   } else {
-       $delta   = $quantity;  // Kiểm kê tăng -> cộng tồn (số dương)
-       $logType = 'ADJUSTMENT';
-   }
-   // Dòng 34: Gọi hàm changeStock() trong includes/stock.php
-   changeStock($productId, $delta, $logType, $reason, (int) currentUser()['id']);
-   ```
-4. **Bên trong hàm `changeStock()` ([`includes/stock.php`](file:///c:/xampp/htdocs/camera-store/includes/stock.php#L11-L47)) — Trái tim của hệ thống tồn kho:**
-   - **Dòng 20:** Mở Transaction `$pdo->beginTransaction()`.
-   - **Dòng 23:** Chạy `SELECT id, quantity FROM products WHERE id = ? FOR UPDATE` — Khóa cứng dòng sản phẩm này lại trong lúc đang tính toán.
-   - **Dòng 29–33:** Tính `$after = $before + $delta`. Nếu `$after < 0` (xuất nhiều hơn số hàng đang có trong kho) $\to$ Ném lỗi `Exception`, nhảy xuống `catch` gọi `$pdo->rollBack()` hủy bỏ ngay lập tức $\to$ **Không bao giờ bị âm kho**.
-   - **Dòng 36–41:** Cập nhật `UPDATE products SET quantity = ?` và ghi vết `INSERT INTO stock_logs (...)` (lưu rõ tồn trước, lượng thay đổi, tồn sau, người thực hiện, lý do), rồi gọi `$pdo->commit()`.
+### 10.6. `modules/compare/index.php` (99 dòng) — Bảng So sánh tối đa 3 thiết bị
+- **Dòng 11-29 (`[BE]`):** Lấy danh sách ID từ `getCompareIds()`, truy vấn các sản phẩm đó (giữ đúng thứ tự người dùng chọn bằng mảng `$byId`), truy vấn `product_specs` gom toàn bộ tên thông số khác nhau vào mảng `$allSpecs` và ánh xạ `$specMap[$productId][$specName] = $specValue`.
+- **Dòng 35-97 (`[FE]`):** Nếu `< 2` sản phẩm thì hiện cảnh báo mời chọn thêm. Vẽ bảng so sánh: mỗi sản phẩm là 1 cột (có form POST **Bỏ khỏi so sánh**), mỗi tiêu chí (Giá, Tồn kho, Hãng/Danh mục, từng thông số trong `$allSpecs`) là 1 hàng — sản phẩm nào thiếu thông số đó thì hiện dấu `—`.
 
 ---
 
-## CHỨC NĂNG 7: NÚT "XÓA SẢN PHẨM" (`🗑`) — TỰ ĐỘNG PHÂN BIỆT XÓA CỨNG & XÓA MỀM
+## 11. NHÓM ĐĂNG NHẬP & ĐĂNG XUẤT (`modules/auth/`)
 
-1. **Khi bấm nút thùng rác `.btn-open-delete` ([`modules/products/list.php`](file:///c:/xampp/htdocs/camera-store/modules/products/list.php#L111)):**
-   - Đoạn JS ở [`js/admin.js`](file:///c:/xampp/htdocs/camera-store/js/admin.js#L85-L91) lấy `data-id` và `data-name` của sản phẩm điền vào hộp thoại xác nhận `#deleteModal` (dòng 138–147 của `modules/products/list.php`).
-2. **Khi bấm "Xác nhận" trong Modal $\to$ Gửi POST sang [`modules/products/delete.php`](file:///c:/xampp/htdocs/camera-store/modules/products/delete.php#L10-L46):**
-   ```php
-   // Dòng 21-22: Đếm xem sản phẩm này đã từng xuất hiện trong lịch sử kho hay phiếu nhập chưa
-   $logCount     = (int) getValue('SELECT COUNT(*) FROM stock_logs WHERE product_id = ?', [$productId]);
-   $receiptCount = (int) getValue('SELECT COUNT(*) FROM import_receipt_details WHERE product_id = ?', [$productId]);
+### 11.1. `modules/auth/login.php` (63 dòng)
+- **Dòng 11:** Nếu `isLogin()` đã đúng thì chuyển thẳng vào `products/list`.
+- **Dòng 14-37 (Xử lý POST đăng nhập):**
+  ```php
+  $user       = getOne('SELECT id, username, password, full_name, email, role, status FROM users WHERE username = ?', [$username]);
+  $dummyHash  = '$2y$10$RgDTmqJERaqj4yyEoLaAXeQIVu.kx44BDlprAP6AxyV29ORyFPvEO';
+  $passwordOk = password_verify($password, $user ? (string) $user['password'] : $dummyHash);
 
-   // Dòng 24-28: Nếu ĐÃ CÓ lịch sử (> 0) -> Chỉ chuyển trạng thái sang INACTIVE (Xóa mềm) để bảo toàn chứng từ kế toán
-   if ($logCount > 0 || $receiptCount > 0) {
-       execute("UPDATE products SET status = 'INACTIVE' WHERE id = ?", [$productId]);
-       setFlash('warning', 'Sản phẩm đã có lịch sử kho/phiếu nhập nên được chuyển sang trạng thái "Ngừng kinh doanh".');
-       redirectTo('products', 'list');
-   }
+  if (!$user || !$passwordOk || $user['role'] !== 'ADMIN' || $user['status'] !== 'ACTIVE') {
+      setFlash('error', 'Sai tên đăng nhập hoặc mật khẩu.');
+      redirectTo('auth', 'login');
+  }
+  session_regenerate_id(true);
+  $_SESSION['user'] = [...];
+  ```
+  → Giải thích & LƯU Ý bảo mật:
+  - Luôn gọi `password_verify()` (dùng `$dummyHash` khi không tìm thấy user) để thời gian phản hồi giống nhau → kẻ xấu không đoán được username có tồn tại hay không.
+  - Luôn trả chung 1 câu báo lỗi `"Sai tên đăng nhập hoặc mật khẩu."`.
+  - `session_regenerate_id(true)`: cấp mã phiên `PHPSESSID` mới tinh ngay sau khi đăng nhập thành công (chống tấn công **Session Fixation**).
 
-   // Dòng 31-33: Nếu CHƯA CÓ lịch sử nào (= 0) -> Xóa hẳn khỏi CSDL (Xóa cứng) và xóa luôn file ảnh tải lên
-   execute('DELETE FROM products WHERE id = ?', [$productId]);
-   deleteProductImage($product['image']);
-   ```
-
----
-
-## CHỨC NĂNG 8: LẬP PHIẾU NHẬP KHO NHIỀU DÒNG & IN PHIẾU NHẬP (A4)
-
-### 8.1. Trang Lập phiếu nhập mới ([`modules/receipts/add.php`](file:///c:/xampp/htdocs/camera-store/modules/receipts/add.php))
-1. **Ở Frontend ([`js/admin.js`](file:///c:/xampp/htdocs/camera-store/js/admin.js#L128-L171)):**
-   - Khi bấm nút **"+ Thêm dòng hàng"** (`#btn-add-receipt-line` - dòng 151): JS nhân bản 1 dòng `<tr>` trong bảng chi tiết phiếu nhập (gồm hộp chọn sản phẩm `product_id[]`, ô số lượng `quantity[]`, ô đơn giá nhập `import_price[]`).
-   - Khi gõ số lượng hoặc đơn giá (dòng 133–145): Hàm `updateReceiptTotals()` tự nhân `Số lượng * Đơn giá` để hiển thị cột Thành tiền và Tổng cộng tạm tính ngay trên màn hình cho Admin dễ nhìn.
-2. **Khi bấm nút "Hoàn tất & Nhập kho" $\to$ Gửi POST về chính file [`modules/receipts/add.php`](file:///c:/xampp/htdocs/camera-store/modules/receipts/add.php#L15-L42):**
-   - Gom 3 mảng `$_POST['product_id']`, `$_POST['quantity']`, `$_POST['import_price']` thành mảng `$lines` rồi gọi hàm `createReceipt($supplierId, $importDate, $lines, $note, $userId)` trong [`includes/stock.php`](file:///c:/xampp/htdocs/camera-store/includes/stock.php#L78-L110).
-3. **Bên trong hàm `createReceipt()` ([`includes/stock.php`](file:///c:/xampp/htdocs/camera-store/includes/stock.php#L50-L110)):**
-   - **Bước kiểm tra (`validateReceiptInput` - dòng 50–75):** Kiểm tra nhà cung cấp có tồn tại không, ngày nhập không được ở tương lai (`> date('Y-m-d')`), mỗi dòng phải có số lượng `> 0`, giá nhập `>= 0`, và **chặn chọn trùng 1 sản phẩm trên 2 dòng của cùng 1 phiếu**.
-   - **Bước Transaction (dòng 84–105):**
-     1. Tạo dòng đầu phiếu trong bảng `import_receipts` (lấy `$receiptId`, tạo mã phiếu `PN-000001`).
-     2. Duyệt từng dòng hàng: **Server tự nhân lại** `$subtotal = $qty * $price` (không tin số tiền từ trình duyệt gửi lên), lưu vào bảng `import_receipt_details`, đồng thời gọi `changeStock($pid, $qty, 'IMPORT', "Nhập kho theo phiếu #$receiptCode", $userId, $receiptId)` để cộng tồn kho và ghi `stock_logs`.
-     3. Cập nhật tổng tiền `UPDATE import_receipts SET total_amount = ? WHERE id = ?` rồi `$pdo->commit()`.
-
-### 8.2. Nút "In phiếu (A4)" ([`modules/receipts/print.php`](file:///c:/xampp/htdocs/camera-store/modules/receipts/print.php))
-- Khi xem danh sách hoặc chi tiết phiếu nhập, bấm nút **"In phiếu"** sẽ mở tab mới tới `?module=receipts&action=print&id=...`.
-- File này không nạp `header.php` / `footer.php` tối màu mà dựng một trang giấy trắng A4 chuẩn kế toán có bảng kê mặt hàng, tổng tiền và 3 cột chữ ký (*Người lập phiếu - Người giao hàng - Thủ kho*), kèm nút gọi lệnh `window.print()` của trình duyệt.
+### 11.2. `modules/auth/logout.php` (41 dòng)
+- **Dòng 17-20:** Chặn `GET`, chỉ cho phép `POST` (chống kẻ xấu nhúng link đăng xuất vào thẻ `<img src="...?module=auth&action=logout">`).
+- **Dòng 23-36:** Xóa trắng `$_SESSION = []`, hủy cookie `PHPSESSID` trên trình duyệt bằng `setcookie(..., time() - 42000)`, gọi `session_destroy()`.
+- **Dòng 39-41:** Gọi `session_start()` mới sạch chỉ để gắn Flash `"Đã đăng xuất..."` rồi `redirectTo('home')`.
 
 ---
 
-## CHỨC NĂNG 9: CÁC NÚT THÊM / SỬA / XÓA DANH MỤC, THƯƠNG HIỆU, NHÀ CUNG CẤP
+## 12. NHÓM QUẢN TRỊ SẢN PHẨM (`modules/products/`)
 
-Cả 3 mục **Danh mục** (`modules/categories/`), **Thương hiệu** (`modules/brands/`), **Nhà cung cấp** (`modules/suppliers/`) đều được thiết kế theo **cùng 1 khuôn mẫu 3 file cực kỳ đồng nhất**:
+### 12.1. `modules/products/list.php` (154 dòng) — Bảng quản lý sản phẩm Admin
+- **Dòng 11-15 (`[BE]`):** Đọc 6 tiêu chí lọc từ `$_GET`, gọi `findProducts($filters, false, getInt('page', 1), PER_PAGE_ADMIN)` (`$isShop = false` nên hiện cả sản phẩm `INACTIVE`).
+- **Dòng 32-81 (`[FE]`):** Thanh bộ lọc `method="get"`, nút **Lọc nhanh: Sắp hết / Hết hàng** (`stock=alert`), nút **Xuất CSV theo bộ lọc**, nút **Thêm sản phẩm mới**.
+- **Dòng 89-119 (`[FE]` — Bảng dữ liệu & Sửa nhanh POST thuần):**
+  ```php
+  <?php $formId = 'quick-edit-' . (int) $p['id']; ?>
+  <td><input type="number" name="price" form="<?= $formId ?>" ...></td>
+  ...
+  <td><input type="number" name="min_stock" form="<?= $formId ?>" ...></td>
+  <td><select name="status" form="<?= $formId ?>" ...>...</select></td>
+  <td>
+      <form id="<?= $formId ?>" method="post" action="<?= e(url('products', 'quick_edit')) ?>" class="d-inline">
+          <?= csrfField() ?>
+          <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
+          <button type="submit" ...><i class="bi bi-check2"></i></button>
+      </form>
+  ```
+  → Giải thích: Trong HTML không được đặt thẻ `<form>` bọc trực tiếp `<tr>`, nên ta dùng thuộc tính HTML5 **`form="quick-edit-{id}"`** gắn 3 ô nhập (`price`, `min_stock`, `status`) vào chiếc `<form>` nằm ở cột cuối → bấm nút tích xanh sẽ gửi **POST thuần** sang `products/quick_edit.php` mà **không cần AJAX**.
+  - Các dòng có sản phẩm hết hàng tự tô nền đỏ (`table-danger`), sắp hết tô nền vàng (`table-warning`).
+- **Dòng 127-152 (`[FE]`):** 2 Bootstrap Modal dùng chung cho cả bảng: `#adjustModal` (gửi POST tới `products/adjust`) và `#deleteModal` (gửi POST tới `products/delete`). Khi bấm nút ở dòng nào, `js/admin.js` sẽ đổ `data-id`, `data-name`, `data-qty` của dòng đó vào 2 Modal này.
 
-1. **Nút "Sửa" (`pencil`) trên bảng danh sách (`list.php`):**
-   - Là thẻ `<a href="index.php?module=categories&action=list&edit=ID">`.
-   - Khi bấm vào, đầu file `list.php` thấy trên URL có tham số `edit` $\to$ chạy `getOne('SELECT * FROM ... WHERE id = ?', [$editId])` lấy thông tin cũ đổ sẵn vào Form bên cột trái, và đổi nút Submit từ *"Thêm mới"* thành *"Cập nhật"*.
-2. **Nút "Thêm mới" / "Cập nhật" trên Form bên trái $\to$ Gửi POST sang `save.php`:**
-   - Kiểm tra tên không được rỗng, không được trùng với dòng khác (`SELECT id FROM ... WHERE name = ? AND id <> ?`).
-   - Nếu `$id > 0` thì chạy `execute('UPDATE ...')`, nếu `$id === 0` thì chạy `insert('INSERT INTO ...')`, sau đó gọi `redirectTo(..., 'list')`.
-3. **Nút "Xóa" (`trash`) trên bảng danh sách $\to$ Gửi POST sang `delete.php`:**
-   - Luôn chạy câu lệnh `getValue('SELECT COUNT(*) FROM products WHERE ... = ?')` để đếm xem có sản phẩm hay phiếu nhập nào đang gắn với mục đó không.
-   - Nếu đang có dữ liệu liên quan (`> 0`) $\to$ **Chặn xóa** và hiện thông báo đỏ giải thích rõ đang vướng bao nhiêu sản phẩm.
-   - Nếu không vướng dữ liệu nào (`=== 0`) $\to$ Chạy `execute('DELETE FROM ... WHERE id = ?')` và thông báo xóa thành công.
+### 12.2. `modules/products/quick_edit.php` (42 dòng) — Lưu sửa nhanh (POST thuần)
+- **Dòng 16-19:** Chặn tuyệt đối nếu `array_key_exists('quantity', $_POST)` (bảo vệ quy tắc: không bao giờ sửa tồn kho trực tiếp).
+- **Dòng 22-35:** Kiểm tra `id > 0`, `price >= 0`, `min_stock >= 0`, `status` thuộc `ACTIVE|INACTIVE` và sản phẩm tồn tại trong DB.
+- **Dòng 38-41:** `UPDATE products SET price = ?, min_stock = ?, status = ? WHERE id = ?`, gắn `setFlash('success', ...)` rồi `redirect($_SERVER['HTTP_REFERER'])` để giữ nguyên trang và bộ lọc đang xem.
+
+### 12.3. `modules/products/form.php` (124 dòng) — Form Thêm / Sửa sản phẩm dùng chung
+- **Dòng 11-17 (`[BE]`):** Kiểm tra `$_GET['id']`: có `id > 0` → chế độ **Sửa** (`$isEdit = true`, đọc dữ liệu sản phẩm cũ điền sẵn vào form); không có → chế độ **Thêm mới** (`$isEdit = false`).
+- **Dòng 35:** `<form method="post" action="...products&action=save" enctype="multipart/form-data">` — → LƯU Ý: bắt buộc có `enctype="multipart/form-data"` thì PHP mới nhận được file ảnh trong `$_FILES['image']`!
+- **Dòng 97-101:**
+  - Nếu **Thêm mới**: có ô nhập **Số lượng tồn đầu kỳ** (`initial_quantity`).
+  - Nếu **Sửa**: **ẩn ô nhập số lượng**, chỉ hiện số tồn kho hiện tại ở dạng chỉ đọc (bắt buộc đổi tồn qua Nhập/Xuất kho).
+
+### 12.4. `modules/products/save.php` (96 dòng) — Xử lý Lưu sản phẩm
+- **Dòng 11-44:** Đọc dữ liệu POST, kiểm tra độ dài SKU/Tên, giá/ngưỡng không âm, danh mục/nhà cung cấp/thương hiệu tồn tại, và kiểm tra **trùng mã SKU** (`SELECT id FROM products WHERE code = ? AND id <> ?`).
+- **Dòng 47-57:** Nếu Admin chọn file ảnh mới (`!empty($_FILES['image']['name'])`) → gọi `saveProductImage($_FILES['image'])`.
+- **Dòng 60-95 (Ghi DB trong 1 Transaction):**
+  - Nếu Sửa (`$productId > 0`): `UPDATE products` + `DELETE FROM product_specs WHERE product_id = ?`.
+  - Nếu Thêm mới: `INSERT INTO products` (với `quantity = 0`), rồi nếu `$initialQty > 0` thì gọi `changeStock($productId, $initialQty, 'ADJUSTMENT', 'Tồn đầu kỳ', ...)` để ghi nhận tồn kho đúng quy trình.
+  - Duyệt mảng `spec_name[]` & `spec_value[]` → `INSERT` từng thông số vào `product_specs`.
+  - `commit()` xong mới xóa ảnh cũ (nếu vừa thay ảnh mới). Nếu có lỗi bất kỳ → `rollBack()` và xóa luôn ảnh mới upload để không để rác trên ổ đĩa!
+
+### 12.5. `modules/products/adjust.php` (41 dòng) — Xuất kho / Điều chỉnh kiểm kê
+- **Dòng 11-32:** Đọc từ Modal `#adjustModal`, kiểm tra số lượng `1..100000` và lý do bắt buộc nhập, quy đổi loại giao dịch sang dấu `+` / `-`:
+  - `EXPORT` → `['EXPORT', -$quantity]`
+  - `ADJUSTMENT_ADD` → `['ADJUSTMENT', +$quantity]`
+  - `ADJUSTMENT_SUB` → `['ADJUSTMENT', -$quantity]`
+- **Dòng 35-41:** Gọi `changeStock($productId, $delta, $type, $reason, $userId)` (bọc trong `try/catch` để nếu xuất quá tồn kho sẽ bắt thông báo lỗi và hiện Flash đỏ).
+
+### 12.6. `modules/products/delete.php` (46 dòng) — Xóa cứng hoặc Xóa mềm
+- **Dòng 30-31:** Đếm số dòng liên quan trong `stock_logs` (`$logCount`) và `import_receipt_details` (`$receiptCount`).
+- **Dòng 34-44:**
+  - Nếu `$logCount > 0 || $receiptCount > 0` → **Xóa mềm**: chỉ chạy `UPDATE products SET status = 'INACTIVE'` để bảo toàn sổ kho và chứng từ lịch sử.
+  - Nếu cả 2 đều bằng `0` → **Xóa cứng**: chạy `DELETE FROM products` + `deleteProductImage(...)`.
+
+### 12.7. `modules/products/export.php` (34 dòng) — Xuất Excel CSV
+- **Dòng 11-14:** Hàm `sanitizeCsvCell()` thêm dấu nháy đơn `'` phía trước nếu ô dữ liệu bắt đầu bằng `=`, `+`, `-`, `@` → **chống lỗ hổng CSV Formula Injection** khi mở bằng Excel.
+- **Dòng 17-18:** Gọi `findProducts($filters, false, 1, 0)` (`$perPage = 0` = lấy toàn bộ không phân trang theo đúng bộ lọc đang chọn).
+- **Dòng 22-25:** Gửi header `Content-Type: text/csv` và ghi 3 byte BOM `"\xEF\xBB\xBF"` để Microsoft Excel hiển thị chuẩn tiếng Việt UTF-8 không bị lỗi font.
+
+---
+
+## 13. NHÓM QUẢN TRỊ DANH MỤC, THƯƠNG HIỆU, NHÀ CUNG CẤP
+
+Cả 3 module này đều áp dụng **chung 1 mẫu thiết kế rất gọn (3 file mỗi module)**:
+- `list.php` (`[BE + FE]`): Chia 2 cột — cột trái là Form Thêm/Sửa dùng chung (nếu URL có `?edit=ID` thì nạp dữ liệu cũ để Sửa, không có thì Thêm mới), cột phải là Bảng danh sách + nút Sửa + nút Xóa (mở `#deleteModal`).
+- `save.php` (`[BE]`): Validate dữ liệu + kiểm tra trùng tên → `INSERT` hoặc `UPDATE` → `setFlash()` → `redirectTo(..., 'list')`.
+- `delete.php` (`[BE]`): Kiểm tra ràng buộc dữ liệu con trước khi xóa (tránh lỗi khóa ngoại `FOREIGN KEY RESTRICT`) → `DELETE` → `redirectTo(..., 'list')`.
+
+### 13.1. `modules/categories/` (`list.php` 106 dòng, `save.php` 54 dòng, `delete.php` 43 dòng)
+- **Điểm đặc biệt ở `save.php` (dòng 30-44 — Luật cây tối đa 2 cấp):**
+  1. Không cho danh mục tự chọn chính mình làm cha (`$parentVal === $categoryId`).
+  2. Danh mục cha được chọn bắt buộc phải là danh mục cấp 1 (`$parentRow['parent_id'] === null`) → chặn tạo cấp 3.
+  3. Nếu danh mục đang sửa **đã có danh mục con** thì không cho hạ xuống làm cấp 2.
+- **Điểm đặc biệt ở `delete.php` (dòng 27-38):** Chặn xóa nếu còn danh mục con (`WHERE parent_id = ?`) **hoặc** còn sản phẩm thuộc danh mục đó (`WHERE category_id = ?`).
+
+### 13.2. `modules/brands/` (`list.php` 79 dòng, `save.php` 54 dòng, `delete.php` 36 dòng)
+- `save.php`: Kiểm tra tên 1–100 ký tự, logo ≤ 255 ký tự, chống trùng tên (`WHERE name = ? AND id <> ?`).
+- `delete.php`: Đếm số sản phẩm có `brand_id = ?`; nếu `> 0` thì chặn xóa và báo rõ còn bao nhiêu sản phẩm.
+
+### 13.3. `modules/suppliers/` (`list.php` 115 dòng, `save.php` 45 dòng, `delete.php` 38 dòng)
+- `save.php`: Ngoài kiểm tra độ dài và trùng tên, kiểm tra thêm **SĐT Việt Nam** bằng `isPhone($phone)` (bắt đầu bằng `0`, 10–11 chữ số) và **Email** bằng `isEmail($email)` (nếu có nhập).
+- `delete.php`: Chặn xóa nếu nhà cung cấp đang gắn với bất kỳ sản phẩm (`products.supplier_id`) **hoặc** phiếu nhập kho (`import_receipts.supplier_id`) nào.
+
+---
+
+## 14. NHÓM PHIẾU NHẬP KHO & LỊCH SỬ KHO (`modules/receipts/`, `modules/stock/`)
+
+### 14.1. `modules/receipts/list.php` (91 dòng) — Danh sách Phiếu nhập kho
+- **Dòng 11-30 (`[BE]`):** Lọc phiếu nhập theo `supplier_id`, khoảng ngày `date_from` – `date_to` (kiểm tra đúng định dạng `YYYY-MM-DD`), JOIN với `suppliers` và `users`, phân trang 10 dòng/trang.
+- **Dòng 72:** Format mã phiếu đẹp bằng `sprintf('PN-%06d', $r['id'])` (VD: ID `1` → `PN-000001`).
+- → LƯU Ý nghiệp vụ: Phiếu nhập kho **không có nút Sửa/Xóa** để đảm bảo tính minh bạch sổ sách kế toán (nếu nhập nhầm thì dùng chức năng **Điều chỉnh kiểm kê** ở bảng Sản phẩm để tạo bút toán đối ứng có lưu vết).
+
+### 14.2. `modules/receipts/add.php` (112 dòng) — Lập Phiếu nhập kho nhiều dòng
+- **Dòng 17-34 (`[BE]` khi POST):**
+  ```php
+  $pids   = $_POST['product_id'] ?? [];
+  $qtys   = $_POST['quantity'] ?? [];
+  $prices = $_POST['import_price'] ?? [];
+  foreach ($pids as $idx => $pid) {
+      $lines[] = ['product_id' => (int) $pid, 'quantity' => (int) ($qtys[$idx] ?? 0), 'import_price' => (int) ($prices[$idx] ?? 0)];
+  }
+  try {
+      $receiptId = createReceipt($supplierId, $importDate, $lines, $note, (int) (currentUser()['id'] ?? 1));
+      setFlash('success', sprintf('Đã lập phiếu nhập kho #PN-%06d và cộng tồn kho thành công.', $receiptId));
+      redirectTo('receipts', 'detail', ['id' => $receiptId]);
+  } catch (Throwable $e) {
+      $errorMsg = $e->getMessage();
+  }
+  ```
+  → Giải thích: Gom 3 mảng song song `product_id[]`, `quantity[]`, `import_price[]` thành mảng `$lines`, gọi `createReceipt()` trong `includes/stock.php`. Nếu thành công → chuyển sang trang chi tiết phiếu vừa lập; nếu có lỗi (VD chọn trùng sản phẩm) → **không redirect** mà giữ nguyên toàn bộ các dòng Admin đã nhập để sửa lại ngay!
+
+### 14.3. `modules/receipts/detail.php` (71 dòng) & `modules/receipts/print.php` (62 dòng)
+- `detail.php`: Hiển thị đầy đủ đầu phiếu (nhà cung cấp, ngày nhập, người lập, tổng tiền, ghi chú) và bảng chi tiết các sản phẩm nhập, kèm nút **In phiếu nhập** (`target="_blank"`).
+- `print.php`: Là trang HTML độc lập (không nạp `header.php` / `footer.php`), nền trắng chữ đen khổ giấy A4, có 3 ô chữ ký (**Người lập phiếu**, **Người giao hàng**, **Thủ kho**) và CSS `@media print { .no-print { display: none !important; } }` để khi bấm nút **In phiếu ngay (`window.print()`)** thì tự ẩn thanh nút bấm ở trên.
+
+### 14.4. `modules/stock/logs.php` (109 dòng) — Lịch sử Biến động Tồn kho
+- **Dòng 11-31 (`[BE]`):** Lọc bảng `stock_logs` theo `product_id`, loại giao dịch (`IMPORT` / `EXPORT` / `ADJUSTMENT`), khoảng ngày `date_from` – `date_to`, sắp xếp mới nhất lên đầu (`ORDER BY l.created_at DESC, l.id DESC`), phân trang 10 dòng/trang.
+- **Dòng 81-100 (`[FE]`):** Hiển thị rõ: Thời điểm, Thiết bị + SKU, Nhãn loại (Xanh lá = `IMPORT`, Đỏ = `EXPORT`, Xanh dương = `ADJUSTMENT`), Số thay đổi (`+5` màu xanh / `-2` màu đỏ), Tồn trước → Tồn sau, Lý do + Người thực hiện, và link bấm thẳng về Phiếu nhập `#PN-...` nếu là giao dịch nhập kho.
+
+---
+
+## 15. `js/admin.js` — JAVASCRIPT HỖ TRỢ GIAO DIỆN QUẢN TRỊ (KHÔNG AJAX)
+
+**File:** `js/admin.js` (100 dòng)
+**Vai trò:** Chỉ thao tác DOM thuần trên trình duyệt ở các trang Admin, **không gọi `fetch()` / không có AJAX**.
+
+### Dòng 11-31: Bước 1 — Điền dữ liệu vào Modal Xóa & Modal Xuất/Điều chỉnh kho
+
+```javascript
+document.addEventListener('click', function (event) {
+    var btnDel = event.target.closest('.btn-open-delete');
+    if (btnDel) {
+        document.getElementById('delete-target-id').value = btnDel.getAttribute('data-id') || '0';
+        document.getElementById('delete-target-name').textContent = btnDel.getAttribute('data-name') || '';
+    }
+    ...
+});
+```
+
+→ Giải thích: Thay vì tạo 10 cái Modal giống nhau cho 10 dòng trong bảng, cả bảng chỉ cần **1 Modal duy nhất**. Khi bấm nút Xóa ở dòng nào, JS đọc `data-id` và `data-name` của nút đó đổ vào ô ẩn `#delete-target-id` và tên `#delete-target-name` bên trong Modal. Dùng `.textContent` (không dùng `.innerHTML`) để chống XSS.
+
+### Dòng 33-55: Bước 2 — Thêm / Bớt dòng Thông số kỹ thuật trên form Sản phẩm
+- Bấm nút `#btn-add-spec`: sao chép dòng đầu tiên bằng `firstRow.cloneNode(true)`, xóa trắng giá trị các ô input rồi gắn vào cuối `#specs-container`.
+- Bấm nút `×` (`.btn-remove-spec`): nếu còn `> 1` dòng thì xóa dòng đó; nếu chỉ còn 1 dòng duy nhất thì chỉ xóa trắng chữ (không xóa mất dòng mẫu).
+
+### Dòng 57-99: Bước 3 — Thêm / Bớt dòng Phiếu nhập kho & Tự tính Tạm tính
+- Hàm `updateReceiptTotals()`: duyệt mọi dòng `.receipt-line-row`, lấy `số lượng × đơn giá` rồi định dạng tiền Việt (`toLocaleString('vi-VN') + ' đ'`) hiển thị vào ô Tạm tính và Tổng cộng ngay khi người dùng gõ (`event 'input'`).
+- → LƯU Ý: Số tiền JS tính ở đây chỉ để **hiển thị cho Admin dễ nhìn**; khi bấm Hoàn tất, **PHP server (`createReceipt`) vẫn tự tính lại toàn bộ** để chống sửa số tiền từ trình duyệt!
+
+---
+
+## 16. BỘ CÂU HỎI VẤN ĐÁP THẦY CÔ HAY HỎI NHẤT
+
+1. **Hỏi: Website của em có dùng Framework hay AJAX không?**
+   - **Trả lời:** Dạ không, em viết hoàn toàn bằng **PHP thuần + PDO MySQL + Bootstrap 5.3** theo mô hình Front Controller (`index.php?module=...&action=...`) và PRG (Post → Redirect → Get), không dùng AJAX; file `js/admin.js` chỉ hỗ trợ mở Modal và thêm/bớt dòng động trên giao diện.
+2. **Hỏi: Làm sao chống SQL Injection và XSS?**
+   - **Trả lời:** 100% câu truy vấn SQL đều đi qua 5 hàm trong `includes/connect.php` dùng **PDO Prepared Statement** (tách câu SQL và tham số `?`, tắt `ATTR_EMULATE_PREPARES`). Mọi dữ liệu in ra HTML đều bọc qua hàm `e()` (`htmlspecialchars` UTF-8) để chống XSS.
+3. **Hỏi: CSRF là gì và em xử lý ở đâu?**
+   - **Trả lời:** CSRF là tấn công giả mạo form từ trang web khác. Em xử lý tập trung tại 1 chỗ duy nhất: mọi `<form method="post">` đều in mã bí mật qua `csrfField()`, và `index.php` tự động gọi `csrfCheck()` cho mọi request `POST` trước khi cho phép chạy module.
+4. **Hỏi: Tại sao sửa sản phẩm không cho sửa trực tiếp số lượng tồn kho?**
+   - **Trả lời:** Để đảm bảo tính nhất quán sổ sách. Mọi biến động tồn kho bắt buộc đi qua hàm `changeStock()` trong `includes/stock.php`: dùng **Transaction** + `SELECT ... FOR UPDATE` (khóa dòng chống âm kho khi thao tác đồng thời) và luôn ghi vết đầy đủ vào bảng `stock_logs`.
+5. **Hỏi: Khi xóa sản phẩm đã từng nhập kho thì hệ thống xử lý thế nào?**
+   - **Trả lời:** Trong `modules/products/delete.php`, hệ thống đếm số bản ghi ở `stock_logs` và `import_receipt_details`. Nếu đã phát sinh lịch sử kho thì chỉ **xóa mềm** (chuyển `status = 'INACTIVE'`) để giữ nguyên chứng từ; chỉ **xóa cứng** (`DELETE`) khi sản phẩm chưa có lịch sử nào.
