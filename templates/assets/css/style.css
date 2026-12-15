@@ -1,132 +1,24 @@
 /**
- * ============================================================
- * templates/assets/css/style.css - GIAO DIỆN TỐI PROGEAR STUDIO
- * ============================================================
- * Tông màu chủ đạo: nền tối #121316, bề mặt #1b1d22, điểm nhấn hổ phách #f0a23b
- * Bao gồm 4 class badge tồn kho và 2 class tô màu dòng cảnh báo kho.
+ * templates/assets/css/style.css - CSS BỔ TRỢ TỐI THIỂU CHO BOOTSTRAP 5.3 MẶC ĐỊNH
  */
-
-:root {
-    --pg-bg: #121316;
-    --pg-surface: #1b1d22;
-    --pg-amber: #f0a23b;
-    --pg-amber-hover: #d98c26;
-}
-
-body {
-    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-    background-color: var(--pg-bg);
-    color: #e9ecef;
-}
-
-.bg-surface {
-    background-color: var(--pg-surface) !important;
-}
-
-.text-amber {
-    color: var(--pg-amber) !important;
-}
-
-/* Nút màu nhấn hổ phách (Amber) */
-.btn-amber {
-    background-color: var(--pg-amber);
-    border-color: var(--pg-amber);
-    color: #121316;
-    font-weight: 600;
-}
-
-.btn-amber:hover,
-.btn-amber:focus {
-    background-color: var(--pg-amber-hover);
-    border-color: var(--pg-amber-hover);
-    color: #121316;
-}
-
-/* Thẻ sản phẩm và khung ảnh tỷ lệ chuẩn */
-.product-card {
-    background-color: var(--pg-surface);
-    transition: transform 0.15s ease, border-color 0.15s ease;
-}
-
-.product-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--pg-amber) !important;
-}
-
 .product-thumb-wrap {
     display: flex;
     align-items: center;
     justify-content: center;
     height: 190px;
-    background-color: #15171c;
-    padding: 12px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background-color: #f8f9fa;
+    padding: 8px;
+    border-bottom: 1px solid #dee2e6;
 }
-
 .product-thumb {
-    max-height: 165px;
+    max-height: 170px;
     width: auto;
     max-width: 100%;
     object-fit: contain;
+    border-radius: 6px;
 }
-
-.stretched-link-title:hover {
-    color: var(--pg-amber) !important;
-}
-
-/* 4 Class Badge Tồn kho bắt buộc (luôn có icon + chữ + màu riêng) */
-.badge-stock {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.25rem 0.55rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    border-radius: 999px;
-}
-
-.stock-in {
-    background-color: rgba(25, 135, 84, 0.2);
-    color: #5dd599;
-    border: 1px solid rgba(25, 135, 84, 0.5);
-}
-
-.stock-low {
-    background-color: rgba(255, 193, 7, 0.2);
-    color: #ffcf40;
-    border: 1px solid rgba(255, 193, 7, 0.5);
-}
-
-.stock-out {
-    background-color: rgba(220, 53, 69, 0.2);
-    color: #ff6b7a;
-    border: 1px solid rgba(220, 53, 69, 0.5);
-}
-
-.stock-discontinued {
-    background-color: rgba(108, 117, 125, 0.25);
-    color: #adb5bd;
-    border: 1px solid rgba(108, 117, 125, 0.5);
-}
-
-/* 2 Class tô màu dòng cảnh báo trong bảng quản trị sản phẩm */
-tr.row-low > td {
-    background-color: rgba(255, 193, 7, 0.07) !important;
-}
-
-tr.row-out > td {
-    background-color: rgba(220, 53, 69, 0.10) !important;
-}
-
-/* Trạng thái đang tải khi lọc AJAX */
 .is-loading {
     opacity: 0.55;
     pointer-events: none;
     transition: opacity 0.15s ease;
-}
-
-.pagination .page-item.active .page-link {
-    background-color: var(--pg-amber);
-    border-color: var(--pg-amber);
-    color: #121316;
-    font-weight: 600;
 }

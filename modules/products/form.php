@@ -3,7 +3,7 @@
  * modules/products/form.php - BIỂU MẪU THÊM / SỬA SẢN PHẨM
  * Nhận : GET id (nếu sửa sản phẩm đã có)
  * Làm  : Hiển thị form thông tin sản phẩm, upload ảnh và thông số động (khi sửa không có ô số lượng)
- * Trả  : Giao diện HTML form sản phẩm kèm kiểm tra trùng SKU bằng AJAX
+ * Trả  : Giao diện HTML form sản phẩm (kiểm tra trùng SKU khi bấm Lưu trên PHP)
  */
 if (!defined('_STORE_ACCESS')) { die('Truy cập không hợp lệ'); }
 
@@ -28,21 +28,20 @@ require ROOT_DIR . '/templates/header.php';
 ?>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="fw-bold mb-0"><i class="bi bi-camera text-amber me-2"></i><?= $isEdit ? 'Chỉnh sửa thiết bị #' . (int) $product['id'] : 'Thêm thiết bị mới' ?></h4>
-    <a href="<?= e(url('products', 'list')) ?>" class="btn btn-outline-light btn-sm">&larr; Quay lại danh sách</a>
+    <h4 class="fw-bold mb-0"><i class="bi bi-camera text-primary me-2"></i><?= $isEdit ? 'Chỉnh sửa thiết bị #' . (int) $product['id'] : 'Thêm thiết bị mới' ?></h4>
+    <a href="<?= e(url('products', 'list')) ?>" class="btn btn-outline-secondary btn-sm">&larr; Quay lại danh sách</a>
 </div>
 
 <form method="post" action="<?= e(url('products', 'save')) ?>" enctype="multipart/form-data">
     <?= csrfField() ?><input type="hidden" name="id" id="product-id" value="<?= $isEdit ? (int) $product['id'] : 0 ?>">
     <div class="row g-4">
         <div class="col-lg-8">
-            <div class="card bg-surface border-secondary-subtle mb-4">
+            <div class="card bg-white shadow-sm mb-4">
                 <div class="card-header fw-semibold">1. Thông tin định danh &amp; phân loại</div>
                 <div class="card-body row g-3">
                     <div class="col-md-4">
                         <label class="form-label">Mã SKU <span class="text-danger">*</span></label>
                         <input type="text" id="sku-input" name="code" class="form-control font-monospace" maxlength="50" required value="<?= e($product['code'] ?? '') ?>" placeholder="VD: CAM-SN-A7M4">
-                        <div id="sku-feedback" class="form-text small"></div>
                     </div>
                     <div class="col-md-8">
                         <label class="form-label">Tên thiết bị <span class="text-danger">*</span></label>
@@ -73,10 +72,10 @@ require ROOT_DIR . '/templates/header.php';
                 </div>
             </div>
 
-            <div class="card bg-surface border-secondary-subtle">
+            <div class="card bg-white shadow-sm">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span class="fw-semibold">2. Thông số kỹ thuật (Dùng cho So sánh &amp; Gợi ý cùng Ngàm)</span>
-                    <button type="button" id="btn-add-spec" class="btn btn-sm btn-outline-warning"><i class="bi bi-plus-circle me-1"></i>Thêm dòng</button>
+                    <button type="button" id="btn-add-spec" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-circle me-1"></i>Thêm dòng</button>
                 </div>
                 <div class="card-body" id="specs-container">
                     <?php foreach ($specs as $spec): ?>
@@ -91,14 +90,14 @@ require ROOT_DIR . '/templates/header.php';
         </div>
 
         <div class="col-lg-4">
-            <div class="card bg-surface border-secondary-subtle mb-4">
+            <div class="card bg-white shadow-sm mb-4">
                 <div class="card-header fw-semibold">3. Giá bán &amp; Kiểm soát tồn kho</div>
                 <div class="card-body">
                     <div class="mb-3"><label class="form-label">Giá bán niêm yết (VNĐ) <span class="text-danger">*</span></label><input type="number" name="price" class="form-control" min="0" step="1000" required value="<?= (int) ($product['price'] ?? 0) ?>"></div>
                     <?php if (!$isEdit): ?>
                         <div class="mb-3"><label class="form-label">Số lượng tồn đầu kỳ</label><input type="number" name="initial_quantity" class="form-control" min="0" max="100000" value="0"><div class="form-text small">Nếu &gt; 0, tự động ghi log "Tồn đầu kỳ".</div></div>
                     <?php else: ?>
-                        <div class="mb-3 p-2 rounded bg-dark border border-secondary-subtle"><div class="small text-secondary">Tồn kho hiện tại (chỉ đổi qua Nhập/Xuất kho):</div><div class="fs-5 fw-bold text-amber"><?= (int) $product['quantity'] ?> sản phẩm</div></div>
+                        <div class="mb-3 p-2 rounded bg-light border shadow-sm"><div class="small text-secondary">Tồn kho hiện tại (chỉ đổi qua Nhập/Xuất kho):</div><div class="fs-5 fw-bold text-primary"><?= (int) $product['quantity'] ?> sản phẩm</div></div>
                     <?php endif; ?>
                     <div class="mb-3"><label class="form-label">Ngưỡng cảnh báo sắp hết</label><input type="number" name="min_stock" class="form-control" min="0" required value="<?= (int) ($product['min_stock'] ?? 2) ?>"></div>
                     <div class="mb-2">
@@ -110,14 +109,14 @@ require ROOT_DIR . '/templates/header.php';
                     </div>
                 </div>
             </div>
-            <div class="card bg-surface border-secondary-subtle mb-4">
+            <div class="card bg-white shadow-sm mb-4">
                 <div class="card-header fw-semibold">4. Ảnh đại diện (JPG/PNG/WEBP &le; 2MB)</div>
                 <div class="card-body text-center">
                     <img src="<?= e(imageUrl($product['image'] ?? '')) ?>" alt="Preview" class="img-fluid rounded bg-dark p-2 mb-3" style="max-height: 140px;">
                     <input type="file" name="image" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.webp">
                 </div>
             </div>
-            <button type="submit" class="btn btn-amber w-100 py-2"><i class="bi bi-save me-1"></i><?= $isEdit ? 'Lưu cập nhật thiết bị' : 'Tạo sản phẩm mới' ?></button>
+            <button type="submit" class="btn btn-primary w-100 py-2"><i class="bi bi-save me-1"></i><?= $isEdit ? 'Lưu cập nhật thiết bị' : 'Tạo sản phẩm mới' ?></button>
         </div>
     </div>
 </form>

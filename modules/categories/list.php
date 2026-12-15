@@ -20,17 +20,17 @@ require ROOT_DIR . '/templates/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h4 class="fw-bold mb-1"><i class="bi bi-diagram-2 text-amber me-2"></i>Quản lý Danh mục Thiết bị</h4>
+        <h4 class="fw-bold mb-1"><i class="bi bi-diagram-2 text-primary me-2"></i>Quản lý Danh mục Thiết bị</h4>
         <p class="text-secondary small mb-0">Hỗ trợ phân cấp 2 tầng (Danh mục gốc &rarr; Danh mục con)</p>
     </div>
     <?php if ($isEdit): ?>
-        <a href="<?= e(url('categories', 'list')) ?>" class="btn btn-outline-light btn-sm"><i class="bi bi-plus-lg me-1"></i>Chuyển sang Thêm mới</a>
+        <a href="<?= e(url('categories', 'list')) ?>" class="btn btn-outline-secondary btn-sm"><i class="bi bi-plus-lg me-1"></i>Chuyển sang Thêm mới</a>
     <?php endif; ?>
 </div>
 
 <div class="row g-4">
     <div class="col-lg-4">
-        <div class="card bg-surface border-secondary-subtle">
+        <div class="card bg-white shadow-sm">
             <div class="card-header fw-semibold"><?= $isEdit ? 'Sửa danh mục #' . (int) $editingCat['id'] : 'Thêm danh mục mới' ?></div>
             <div class="card-body">
                 <form method="post" action="<?= e(url('categories', 'save')) ?>">
@@ -55,16 +55,16 @@ require ROOT_DIR . '/templates/header.php';
                         <label class="form-label">Mô tả ngắn</label>
                         <textarea name="description" class="form-control" rows="3" maxlength="255"><?= e($editingCat['description'] ?? '') ?></textarea>
                     </div>
-                    <button type="submit" class="btn btn-amber w-100"><?= $isEdit ? 'Cập nhật danh mục' : 'Thêm danh mục' ?></button>
+                    <button type="submit" class="btn btn-primary w-100"><?= $isEdit ? 'Cập nhật danh mục' : 'Thêm danh mục' ?></button>
                 </form>
             </div>
         </div>
     </div>
 
     <div class="col-lg-8">
-        <div class="card bg-surface border-secondary-subtle">
+        <div class="card bg-white shadow-sm">
             <div class="table-responsive">
-                <table class="table table-dark table-hover align-middle mb-0">
+                <table class="table table-hover align-middle mb-0">
                     <thead>
                         <tr><th>ID</th><th>Tên danh mục</th><th>Mô tả</th><th class="text-center">Số SP</th><th class="text-end">Thao tác</th></tr>
                     </thead>
@@ -72,11 +72,11 @@ require ROOT_DIR . '/templates/header.php';
                         <?php foreach ($categories as $cat): ?>
                             <tr>
                                 <td class="text-secondary">#<?= (int) $cat['id'] ?></td>
-                                <td class="<?= $cat['level'] === 0 ? 'fw-semibold text-amber' : 'ps-4' ?>"><?= e($cat['display_name']) ?></td>
+                                <td class="<?= $cat['level'] === 0 ? 'fw-semibold text-primary' : 'ps-4' ?>"><?= e($cat['display_name']) ?></td>
                                 <td class="small text-secondary"><?= e($cat['description'] ?? '—') ?></td>
                                 <td class="text-center"><span class="badge bg-secondary"><?= (int) $cat['product_count'] ?></span></td>
                                 <td class="text-end text-nowrap">
-                                    <a href="<?= e(url('categories', 'list', ['edit' => (int) $cat['id']])) ?>" class="btn btn-sm btn-outline-light">Sửa</a>
+                                    <a href="<?= e(url('categories', 'list', ['edit' => (int) $cat['id']])) ?>" class="btn btn-sm btn-outline-secondary">Sửa</a>
                                     <button type="button" class="btn btn-sm btn-outline-danger btn-open-delete" data-bs-toggle="modal" data-bs-target="#deleteModal" data-id="<?= (int) $cat['id'] ?>" data-name="<?= e($cat['name']) ?>">Xóa</button>
                                 </td>
                             </tr>
@@ -90,11 +90,11 @@ require ROOT_DIR . '/templates/header.php';
 
 <div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
-        <form method="post" action="<?= e(url('categories', 'delete')) ?>" class="modal-content bg-surface">
+        <form method="post" action="<?= e(url('categories', 'delete')) ?>" class="modal-content bg-white">
             <?= csrfField() ?>
             <input type="hidden" name="id" id="delete-target-id" value="0">
             <div class="modal-header"><h5 class="modal-title">Xác nhận xóa danh mục</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-            <div class="modal-body">Bạn có chắc chắn muốn xóa danh mục <strong id="delete-target-name" class="text-amber"></strong>?</div>
+            <div class="modal-body">Bạn có chắc chắn muốn xóa danh mục <strong id="delete-target-name" class="text-primary"></strong>?</div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
                 <button type="submit" class="btn btn-danger">Xác nhận xóa</button>

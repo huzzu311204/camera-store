@@ -15,24 +15,22 @@ $alertCount   = isLogin() ? countLowOrOut() : 0;
 $flashes      = getFlashes();
 ?>
 <!DOCTYPE html>
-<html lang="vi" data-bs-theme="dark">
+<html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="<?= e(csrfToken()) ?>">
-    <meta name="host-url" content="<?= e(_HOST_URL) ?>">
     <title><?= e($pageTitle) ?></title>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="<?= e(_HOST_URL) ?>/templates/assets/css/style.css" rel="stylesheet">
 </head>
-<body class="d-flex flex-column min-vh-100">
+<body class="d-flex flex-column min-vh-100 bg-light">
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-surface border-bottom sticky-top">
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom sticky-top shadow-sm">
     <div class="container">
         <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="<?= e(url('home')) ?>">
-            <i class="bi bi-camera-fill text-amber fs-4"></i><span>ProGear <span class="text-amber">Studio</span></span>
+            <i class="bi bi-camera-fill text-warning fs-4"></i><span>ProGear <span class="text-warning">Studio</span></span>
         </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
             <span class="navbar-toggler-icon"></span>
@@ -66,7 +64,7 @@ $flashes      = getFlashes();
                     <input type="hidden" name="action" value="list">
                     <div class="input-group input-group-sm">
                         <input type="search" name="q" class="form-control" placeholder="Tìm theo tên hoặc mã SKU (VD: A7M4, 24-70GM)..." value="<?= e(get('q')) ?>">
-                        <button class="btn btn-amber" type="submit"><i class="bi bi-search"></i></button>
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i></button>
                     </div>
                 </form>
                 <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
@@ -78,7 +76,7 @@ $flashes      = getFlashes();
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="btn <?= isLogin() ? 'btn-amber' : 'btn-outline-secondary' ?> btn-sm" href="<?= e(url(isLogin() ? 'products' : 'auth', isLogin() ? 'list' : 'login')) ?>">
+                        <a class="btn <?= isLogin() ? 'btn-primary' : 'btn-outline-secondary' ?> btn-sm" href="<?= e(url(isLogin() ? 'products' : 'auth', isLogin() ? 'list' : 'login')) ?>">
                             <i class="bi bi-person-lock me-1"></i>Quản trị
                         </a>
                     </li>
@@ -87,8 +85,6 @@ $flashes      = getFlashes();
         </div>
     </div>
 </nav>
-
-<div id="ajax-message-box" class="position-fixed top-0 end-0 p-3" style="z-index: 1080;"></div>
 
 <main class="container py-4 flex-grow-1">
     <?php foreach ($flashes as $flash): ?>

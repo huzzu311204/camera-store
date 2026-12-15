@@ -40,15 +40,15 @@ require ROOT_DIR . '/templates/header.php';
 ?>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="fw-bold mb-0"><i class="bi bi-file-earmark-plus text-amber me-2"></i>Lập Phiếu nhập kho mới</h4>
-    <a href="<?= e(url('receipts', 'list')) ?>" class="btn btn-outline-light btn-sm">&larr; Danh sách phiếu nhập</a>
+    <h4 class="fw-bold mb-0"><i class="bi bi-file-earmark-plus text-primary me-2"></i>Lập Phiếu nhập kho mới</h4>
+    <a href="<?= e(url('receipts', 'list')) ?>" class="btn btn-outline-secondary btn-sm">&larr; Danh sách phiếu nhập</a>
 </div>
 
 <?php if ($errorMsg !== ''): ?><div class="alert alert-danger"><i class="bi bi-exclamation-octagon me-2"></i><?= e($errorMsg) ?></div><?php endif; ?>
 
 <form method="post" action="<?= e(url('receipts', 'add')) ?>" id="receipt-form">
     <?= csrfField() ?>
-    <div class="card bg-surface border-secondary-subtle mb-4">
+    <div class="card bg-white shadow-sm mb-4">
         <div class="card-header fw-semibold">1. Thông tin chung của phiếu nhập</div>
         <div class="card-body row g-3">
             <div class="col-md-5">
@@ -71,13 +71,13 @@ require ROOT_DIR . '/templates/header.php';
         </div>
     </div>
 
-    <div class="card bg-surface border-secondary-subtle mb-4">
+    <div class="card bg-white shadow-sm mb-4">
         <div class="card-header d-flex justify-content-between align-items-center">
             <span class="fw-semibold">2. Chi tiết thiết bị nhập kho (không chọn trùng sản phẩm)</span>
-            <button type="button" id="btn-add-receipt-line" class="btn btn-sm btn-outline-warning"><i class="bi bi-plus-circle me-1"></i>Thêm dòng</button>
+            <button type="button" id="btn-add-receipt-line" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-circle me-1"></i>Thêm dòng</button>
         </div>
         <div class="table-responsive">
-            <table class="table table-dark align-middle mb-0">
+            <table class="table align-middle mb-0">
                 <thead>
                     <tr><th>Thiết bị <span class="text-danger">*</span></th><th style="width:140px;">Số lượng</th><th style="width:190px;">Đơn giá nhập (VNĐ)</th><th style="width:170px;" class="text-end">Tạm tính</th><th style="width:55px;"></th></tr>
                 </thead>
@@ -94,19 +94,19 @@ require ROOT_DIR . '/templates/header.php';
                             </td>
                             <td><input type="number" name="quantity[]" class="form-control form-control-sm receipt-qty" min="1" max="100000" required value="<?= (int) $line['quantity'] ?>"></td>
                             <td><input type="number" name="import_price[]" class="form-control form-control-sm receipt-price" min="0" step="1000" required value="<?= (int) $line['import_price'] ?>"></td>
-                            <td class="text-end fw-semibold text-amber receipt-line-subtotal">0 đ</td>
+                            <td class="text-end fw-semibold text-primary receipt-line-subtotal">0 đ</td>
                             <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger btn-remove-receipt-line">&times;</button></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
                 <tfoot>
-                    <tr><th colspan="3" class="text-end">Tổng cộng phiếu nhập (Tạm tính):</th><th class="text-end fs-5 text-amber" id="receipt-grand-total">0 đ</th><th></th></tr>
+                    <tr><th colspan="3" class="text-end">Tổng cộng phiếu nhập (Tạm tính):</th><th class="text-end fs-5 text-primary" id="receipt-grand-total">0 đ</th><th></th></tr>
                 </tfoot>
             </table>
         </div>
     </div>
 
-    <div class="text-end"><button type="submit" class="btn btn-amber px-4 py-2"><i class="bi bi-check2-circle me-1"></i>Hoàn tất &amp; Nhập kho</button></div>
+    <div class="text-end"><button type="submit" class="btn btn-primary px-4 py-2"><i class="bi bi-check2-circle me-1"></i>Hoàn tất &amp; Nhập kho</button></div>
 </form>
 
 <?php require ROOT_DIR . '/templates/footer.php'; ?>

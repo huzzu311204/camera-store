@@ -36,11 +36,11 @@ require ROOT_DIR . '/templates/header.php';
 ?>
 
 <div class="mb-4">
-    <h4 class="fw-bold mb-1"><i class="bi bi-clock-history text-amber me-2"></i>Lịch sử Biến động Tồn kho</h4>
+    <h4 class="fw-bold mb-1"><i class="bi bi-clock-history text-primary me-2"></i>Lịch sử Biến động Tồn kho</h4>
     <p class="text-secondary small mb-0">Mọi thay đổi số lượng tồn đều được lưu vết tự động (Tổng cộng <?= $total ?> bản ghi)</p>
 </div>
 
-<form method="get" action="<?= e(_HOST_URL . '/index.php') ?>" class="card bg-surface border-secondary-subtle p-3 mb-4">
+<form method="get" action="<?= e(_HOST_URL . '/index.php') ?>" class="card bg-white shadow-sm p-3 mb-4">
     <input type="hidden" name="module" value="stock"><input type="hidden" name="action" value="logs">
     <div class="row g-2 align-items-end">
         <div class="col-md-4">
@@ -64,15 +64,15 @@ require ROOT_DIR . '/templates/header.php';
         <div class="col-md-2"><label class="form-label small">Từ ngày</label><input type="date" name="date_from" class="form-control form-control-sm" value="<?= e($dateFrom) ?>"></div>
         <div class="col-md-2"><label class="form-label small">Đến ngày</label><input type="date" name="date_to" class="form-control form-control-sm" value="<?= e($dateTo) ?>"></div>
         <div class="col-md-2 d-flex gap-1">
-            <button type="submit" class="btn btn-amber btn-sm flex-grow-1">Lọc</button>
+            <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Lọc</button>
             <a href="<?= e(url('stock', 'logs')) ?>" class="btn btn-outline-secondary btn-sm">Xóa</a>
         </div>
     </div>
 </form>
 
-<div class="card bg-surface border-secondary-subtle">
+<div class="card bg-white shadow-sm">
     <div class="table-responsive">
-        <table class="table table-dark table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr><th>Thời điểm</th><th>Thiết bị</th><th class="text-center">Loại</th><th class="text-center">Thay đổi</th><th class="text-center">Tồn trước &rarr; sau</th><th>Lý do &amp; Người thực hiện</th><th class="text-end">Phiếu nhập</th></tr>
             </thead>
@@ -87,14 +87,14 @@ require ROOT_DIR . '/templates/header.php';
                     ?>
                     <tr>
                         <td class="small text-secondary text-nowrap"><?= e(date('d/m/Y H:i', strtotime($log['created_at']))) ?></td>
-                        <td><div class="fw-medium"><?= e($log['product_name']) ?></div><div class="small font-monospace text-amber"><?= e($log['product_code']) ?></div></td>
+                        <td><div class="fw-medium"><?= e($log['product_name']) ?></div><div class="small font-monospace text-primary"><?= e($log['product_code']) ?></div></td>
                         <td class="text-center"><span class="badge <?= $badge ?>"><?= e($log['type']) ?></span></td>
                         <td class="text-center fw-bold fs-6 <?= $color ?>"><?= e($sign) ?></td>
-                        <td class="text-center text-secondary"><?= (int) $log['quantity_before'] ?> &rarr; <strong class="text-light"><?= (int) $log['quantity_after'] ?></strong></td>
+                        <td class="text-center text-secondary"><?= (int) $log['quantity_before'] ?> &rarr; <strong class="text-dark"><?= (int) $log['quantity_after'] ?></strong></td>
                         <td><div><?= e($log['reason']) ?></div><div class="small text-secondary">Bởi: <?= e($log['user_name']) ?></div></td>
                         <td class="text-end">
                             <?php if (!empty($log['receipt_id'])): ?>
-                                <a href="<?= e(url('receipts', 'detail', ['id' => (int) $log['receipt_id']])) ?>" class="badge bg-dark border border-warning text-amber text-decoration-none font-monospace">#<?= e(sprintf('PN-%06d', (int) $log['receipt_id'])) ?></a>
+                                <a href="<?= e(url('receipts', 'detail', ['id' => (int) $log['receipt_id']])) ?>" class="badge bg-light border border-warning text-primary text-decoration-none font-monospace">#<?= e(sprintf('PN-%06d', (int) $log['receipt_id'])) ?></a>
                             <?php else: ?><span class="text-secondary small">—</span><?php endif; ?>
                         </td>
                     </tr>

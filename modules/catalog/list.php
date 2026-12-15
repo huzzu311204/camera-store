@@ -3,7 +3,7 @@
  * modules/catalog/list.php - DANH MỤC THIẾT BỊ & BỘ LỌC KHÁCH HÀNG
  * Nhận : GET q, category_id, brand_ids[], price_min, price_max, stock, sort, page
  * Làm  : Đọc bộ lọc từ URL, gọi findProducts(..., true, ...), hiển thị bộ lọc + lưới sản phẩm
- * Trả  : Giao diện HTML trang danh mục sản phẩm (SSR lần đầu + lọc bằng AJAX)
+ * Trả  : Giao diện HTML trang danh mục sản phẩm (lọc bằng form GET truyền thống)
  */
 if (!defined('_STORE_ACCESS')) { die('Truy cập không hợp lệ'); }
 
@@ -21,13 +21,13 @@ require ROOT_DIR . '/templates/header.php';
 ?>
 
 <div class="mb-4">
-    <h4 class="fw-bold mb-1"><i class="bi bi-grid-fill text-amber me-2"></i>Danh mục Thiết bị Nhiếp ảnh</h4>
+    <h4 class="fw-bold mb-1"><i class="bi bi-grid-fill text-primary me-2"></i>Danh mục Thiết bị Nhiếp ảnh</h4>
     <p class="text-secondary small mb-0">Tra cứu thông số và tình trạng tồn kho thực tế tại cửa hàng</p>
 </div>
 
 <div class="row g-4">
     <div class="col-lg-3">
-        <form method="get" action="<?= e(_HOST_URL . '/index.php') ?>" id="catalog-filter-form" class="card bg-surface border-secondary-subtle p-3">
+        <form method="get" action="<?= e(_HOST_URL . '/index.php') ?>" id="catalog-filter-form" class="card bg-white shadow-sm p-3">
             <input type="hidden" name="module" value="catalog"><input type="hidden" name="action" value="list">
             <input type="hidden" name="page" id="catalog-page-input" value="1">
             <div class="mb-3">
@@ -43,7 +43,7 @@ require ROOT_DIR . '/templates/header.php';
             </div>
             <div class="mb-3">
                 <label class="form-label small fw-semibold d-block">Thương hiệu (chọn nhiều)</label>
-                <div class="border border-secondary-subtle rounded p-2 bg-dark" style="max-height: 165px; overflow-y: auto;">
+                <div class="border shadow-sm rounded p-2 bg-dark" style="max-height: 165px; overflow-y: auto;">
                     <?php foreach ($brands as $brand): ?>
                         <?php $bId = (int) $brand['id']; ?>
                         <div class="form-check small">
@@ -79,7 +79,7 @@ require ROOT_DIR . '/templates/header.php';
                 </select>
             </div>
             <div class="d-grid gap-2">
-                <button type="submit" class="btn btn-amber btn-sm">Áp dụng bộ lọc</button>
+                <button type="submit" class="btn btn-primary btn-sm">Áp dụng bộ lọc</button>
                 <a href="<?= e(url('catalog', 'list')) ?>" class="btn btn-outline-secondary btn-sm">Đặt lại mặc định</a>
             </div>
         </form>

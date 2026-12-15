@@ -23,17 +23,17 @@ require ROOT_DIR . '/templates/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h4 class="fw-bold mb-1"><i class="bi bi-truck text-amber me-2"></i>Quản lý Nhà cung cấp</h4>
+        <h4 class="fw-bold mb-1"><i class="bi bi-truck text-primary me-2"></i>Quản lý Nhà cung cấp</h4>
         <p class="text-secondary small mb-0">Đối tác phân phối thiết bị và nhập kho chính hãng</p>
     </div>
     <?php if ($isEdit): ?>
-        <a href="<?= e(url('suppliers', 'list')) ?>" class="btn btn-outline-light btn-sm"><i class="bi bi-plus-lg me-1"></i>Chuyển sang Thêm mới</a>
+        <a href="<?= e(url('suppliers', 'list')) ?>" class="btn btn-outline-secondary btn-sm"><i class="bi bi-plus-lg me-1"></i>Chuyển sang Thêm mới</a>
     <?php endif; ?>
 </div>
 
 <div class="row g-4">
     <div class="col-lg-4">
-        <div class="card bg-surface border-secondary-subtle">
+        <div class="card bg-white shadow-sm">
             <div class="card-header fw-semibold"><?= $isEdit ? 'Sửa nhà cung cấp #' . (int) $editingSupplier['id'] : 'Thêm nhà cung cấp mới' ?></div>
             <div class="card-body">
                 <form method="post" action="<?= e(url('suppliers', 'save')) ?>">
@@ -55,16 +55,16 @@ require ROOT_DIR . '/templates/header.php';
                         <label class="form-label">Địa chỉ</label>
                         <textarea name="address" class="form-control" rows="2" maxlength="255"><?= e($editingSupplier['address'] ?? '') ?></textarea>
                     </div>
-                    <button type="submit" class="btn btn-amber w-100"><?= $isEdit ? 'Cập nhật nhà cung cấp' : 'Thêm nhà cung cấp' ?></button>
+                    <button type="submit" class="btn btn-primary w-100"><?= $isEdit ? 'Cập nhật nhà cung cấp' : 'Thêm nhà cung cấp' ?></button>
                 </form>
             </div>
         </div>
     </div>
 
     <div class="col-lg-8">
-        <div class="card bg-surface border-secondary-subtle">
+        <div class="card bg-white shadow-sm">
             <div class="table-responsive">
-                <table class="table table-dark table-hover align-middle mb-0">
+                <table class="table table-hover align-middle mb-0">
                     <thead>
                         <tr><th>ID</th><th>Nhà cung cấp</th><th>Liên hệ</th><th class="text-center">SP / Phiếu</th><th class="text-end">Thao tác</th></tr>
                     </thead>
@@ -73,19 +73,19 @@ require ROOT_DIR . '/templates/header.php';
                             <tr>
                                 <td class="text-secondary">#<?= (int) $sup['id'] ?></td>
                                 <td>
-                                    <div class="fw-semibold text-light"><?= e($sup['name']) ?></div>
+                                    <div class="fw-semibold text-dark"><?= e($sup['name']) ?></div>
                                     <div class="small text-secondary"><?= e($sup['address'] ?? '—') ?></div>
                                 </td>
                                 <td class="small">
-                                    <div><i class="bi bi-telephone me-1 text-amber"></i><?= e($sup['phone']) ?></div>
+                                    <div><i class="bi bi-telephone me-1 text-primary"></i><?= e($sup['phone']) ?></div>
                                     <div class="text-secondary"><?= e($sup['email'] ?? '—') ?></div>
                                 </td>
                                 <td class="text-center text-nowrap">
                                     <span class="badge bg-secondary"><?= (int) $sup['product_count'] ?> SP</span>
-                                    <span class="badge bg-dark border border-secondary"><?= (int) $sup['receipt_count'] ?> PN</span>
+                                    <span class="badge text-bg-light border text-dark"><?= (int) $sup['receipt_count'] ?> PN</span>
                                 </td>
                                 <td class="text-end text-nowrap">
-                                    <a href="<?= e(url('suppliers', 'list', ['edit' => (int) $sup['id']])) ?>" class="btn btn-sm btn-outline-light">Sửa</a>
+                                    <a href="<?= e(url('suppliers', 'list', ['edit' => (int) $sup['id']])) ?>" class="btn btn-sm btn-outline-secondary">Sửa</a>
                                     <button type="button" class="btn btn-sm btn-outline-danger btn-open-delete" data-bs-toggle="modal" data-bs-target="#deleteModal" data-id="<?= (int) $sup['id'] ?>" data-name="<?= e($sup['name']) ?>">Xóa</button>
                                 </td>
                             </tr>
@@ -99,11 +99,11 @@ require ROOT_DIR . '/templates/header.php';
 
 <div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
-        <form method="post" action="<?= e(url('suppliers', 'delete')) ?>" class="modal-content bg-surface">
+        <form method="post" action="<?= e(url('suppliers', 'delete')) ?>" class="modal-content bg-white">
             <?= csrfField() ?>
             <input type="hidden" name="id" id="delete-target-id" value="0">
             <div class="modal-header"><h5 class="modal-title">Xác nhận xóa nhà cung cấp</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-            <div class="modal-body">Bạn có chắc chắn muốn xóa nhà cung cấp <strong id="delete-target-name" class="text-amber"></strong>?</div>
+            <div class="modal-body">Bạn có chắc chắn muốn xóa nhà cung cấp <strong id="delete-target-name" class="text-primary"></strong>?</div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
                 <button type="submit" class="btn btn-danger">Xác nhận xóa</button>

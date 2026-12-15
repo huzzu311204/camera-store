@@ -74,10 +74,10 @@ function textLength(string $text): int { return mb_strlen($text, 'UTF-8'); }
 
 // 5. NHÓM HÀM NHÃN TỒN KHO & PHÂN TRANG
 function stockInfo(int $quantity, int $minStock, string $status = 'ACTIVE'): array {
-    if ($status === 'INACTIVE') { return ['code' => 'DISCONTINUED', 'label' => 'Ngừng kinh doanh', 'class' => 'stock-discontinued', 'icon' => 'bi-slash-circle']; }
-    if ($quantity <= 0) { return ['code' => 'OUT', 'label' => 'Hết hàng', 'class' => 'stock-out', 'icon' => 'bi-x-octagon-fill']; }
-    if ($minStock > 0 && $quantity <= $minStock) { return ['code' => 'LOW', 'label' => 'Sắp hết', 'class' => 'stock-low', 'icon' => 'bi-exclamation-triangle-fill']; }
-    return ['code' => 'IN', 'label' => 'Còn hàng', 'class' => 'stock-in', 'icon' => 'bi-check-circle-fill'];
+    if ($status === 'INACTIVE') { return ['code' => 'DISCONTINUED', 'label' => 'Ngừng kinh doanh', 'class' => 'badge text-bg-secondary', 'icon' => 'bi-slash-circle']; }
+    if ($quantity <= 0) { return ['code' => 'OUT', 'label' => 'Hết hàng', 'class' => 'badge text-bg-danger', 'icon' => 'bi-x-octagon-fill']; }
+    if ($minStock > 0 && $quantity <= $minStock) { return ['code' => 'LOW', 'label' => 'Sắp hết', 'class' => 'badge text-bg-warning', 'icon' => 'bi-exclamation-triangle-fill']; }
+    return ['code' => 'IN', 'label' => 'Còn hàng', 'class' => 'badge text-bg-success', 'icon' => 'bi-check-circle-fill'];
 }
 function stockBadge(array $product): string {
     $info = stockInfo((int) $product['quantity'], (int) $product['min_stock'], (string) ($product['status'] ?? 'ACTIVE'));

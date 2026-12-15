@@ -2,7 +2,7 @@
 /**
  * templates/product_grid.php - LƯỚI SẢN PHẨM & PHÂN TRANG
  * Nhận : Mảng $result (từ findProducts) và mảng $filterParams (tham số URL)
- * Làm  : Hiển thị tổng số kết quả, lưới thẻ sản phẩm và thanh phân trang (SSR & AJAX)
+ * Làm  : Hiển thị tổng số kết quả, lưới thẻ sản phẩm và thanh phân trang
  * Trả  : Khối HTML danh sách sản phẩm
  */
 if (!defined('_STORE_ACCESS')) { die('Truy cập không hợp lệ'); }
@@ -16,16 +16,16 @@ $filterParams = $filterParams ?? [];
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div class="text-secondary small">
-        Tìm thấy <strong class="text-light"><?= $total ?></strong> thiết bị phù hợp <?= $pages > 1 ? "(Trang {$page}/{$pages})" : '' ?>
+        Tìm thấy <strong class="text-dark"><?= $total ?></strong> thiết bị phù hợp <?= $pages > 1 ? "(Trang {$page}/{$pages})" : '' ?>
     </div>
 </div>
 
 <?php if (empty($items)): ?>
-    <div class="card bg-surface border-secondary-subtle p-5 text-center">
+    <div class="card bg-white shadow-sm p-5 text-center">
         <i class="bi bi-search display-5 text-secondary mb-3"></i>
         <h5>Không tìm thấy thiết bị nào phù hợp</h5>
         <p class="text-secondary mb-3">Hãy thử xóa bớt điều kiện lọc hoặc tìm bằng từ khóa khác.</p>
-        <div><a href="<?= e(url('catalog', 'list')) ?>" class="btn btn-outline-light btn-sm">Xóa toàn bộ bộ lọc</a></div>
+        <div><a href="<?= e(url('catalog', 'list')) ?>" class="btn btn-outline-secondary btn-sm">Xóa toàn bộ bộ lọc</a></div>
     </div>
 <?php else: ?>
     <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">

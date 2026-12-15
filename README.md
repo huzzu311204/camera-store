@@ -68,42 +68,46 @@ Mặc định file `config.php` kết nối tới `localhost:3306`, database `ca
 
 ---
 
-## 5. Cấu trúc Thư mục
+## 5. Cấu trúc Thư mục (Phân loại rõ đâu là FE, đâu là BE)
+
+- **`[BE]` (100% Backend):** Chạy trên máy chủ PHP / MySQL, không có giao diện HTML.
+- **`[FE]` (100% Frontend):** Chạy trên trình duyệt của người dùng (CSS, JavaScript, ảnh).
+- **`[BE + FE]` (Kết hợp):** Nửa đầu file là code PHP lấy dữ liệu từ MySQL (`[BE]`), nửa dưới file là khung giao diện HTML hiển thị ra màn hình (`[FE]`).
 
 ```text
 camera-store/
-├── index.php                  # Cổng điều hướng duy nhất (?module=...&action=...)
-├── config.php                 # Cấu hình kết nối DB, _HOST_URL, múi giờ, hằng số giới hạn
-├── .htaccess                  # Chặn truy cập trực tiếp thư mục includes/ và database/
-├── includes/
-│   ├── connect.php            # Khởi tạo PDO + 5 hàm: getOne, getAll, getValue, insert, execute
-│   ├── functions.php          # Bộ hàm dùng chung (URL, escape XSS, CSRF, phân trang, lọc SP, upload ảnh)
-│   └── stock.php              # Nghiệp vụ kho (changeStock, createReceipt, countLowOrOut)
+├── index.php                  # [BE] Cổng điều hướng duy nhất (?module=...&action=...)
+├── config.php                 # [BE] Cấu hình kết nối DB, _HOST_URL, múi giờ, hằng số giới hạn
+├── .htaccess                  # [BE] Chặn truy cập trực tiếp thư mục includes/ và database/
+├── includes/                  # [100% BE - Thư viện hàm dùng chung, không chứa HTML]
+│   ├── connect.php            # [BE] Khởi tạo PDO + 5 hàm: getOne, getAll, getValue, insert, execute
+│   ├── functions.php          # [BE] Bộ hàm dùng chung (URL, escape XSS, CSRF, phân trang, lọc SP, upload ảnh)
+│   └── stock.php              # [BE] Nghiệp vụ kho (changeStock, createReceipt, countLowOrOut)
 ├── modules/
-│   ├── home/index.php         # Trang chủ cửa hàng
-│   ├── catalog/               # list.php, detail.php, clear_recent.php
-│   ├── compare/index.php      # Bảng so sánh tối đa 3 thiết bị
-│   ├── auth/                  # login.php, logout.php (chỉ nhận POST)
-│   ├── products/              # list.php, form.php, save.php, delete.php, adjust.php, export.php
-│   ├── categories/            # list.php, save.php, delete.php (cây danh mục 2 cấp)
-│   ├── brands/                # list.php, save.php, delete.php
-│   ├── suppliers/             # list.php, save.php, delete.php
-│   ├── receipts/              # list.php, add.php, detail.php, print.php
-│   ├── stock/logs.php         # Lịch sử biến động tồn kho
-│   └── api/                   # products.php, compare.php, sku_check.php, quick_edit.php
+│   ├── home/index.php         # [BE + FE] Trang chủ cửa hàng
+│   ├── catalog/               # list.php [BE+FE], detail.php [BE+FE], clear_recent.php [BE]
+│   ├── compare/index.php      # [BE + FE] Bảng so sánh tối đa 3 thiết bị
+│   ├── auth/                  # login.php [BE+FE], logout.php [BE - chỉ nhận POST]
+│   ├── products/              # list.php [BE+FE], form.php [BE+FE] | save.php, delete.php, adjust.php, export.php [100% BE]
+│   ├── categories/            # list.php [BE+FE] | save.php, delete.php [100% BE] (cây danh mục 2 cấp)
+│   ├── brands/                # list.php [BE+FE] | save.php, delete.php [100% BE]
+│   ├── suppliers/             # list.php [BE+FE] | save.php, delete.php [100% BE]
+│   ├── receipts/              # list.php, add.php, detail.php, print.php [BE + FE]
+│   ├── stock/logs.php         # [BE + FE] Lịch sử biến động tồn kho
+│   └── api/                   # [100% BE - Trả JSON cho AJAX] products.php, compare.php, sku_check.php, quick_edit.php
 ├── templates/
-│   ├── header.php             # Đầu trang dùng chung (Navbar Khách/Admin + Flash message)
-│   ├── footer.php             # Chân trang + nạp JS
-│   ├── product_card.php       # Thẻ hiển thị 1 sản phẩm
-│   ├── product_grid.php       # Lưới sản phẩm + phân trang (dùng cho cả SSR và API AJAX)
-│   └── assets/css/style.css   # Giao diện tối ProGear Studio (#121316 / #f0a23b)
-├── js/
-│   ├── app.js                 # Hàm callApi(), showMessage() và xử lý nút So sánh
-│   ├── catalog.js             # Lọc danh mục bằng AJAX + hỗ trợ Back/Forward
-│   └── admin.js               # Kiểm tra trùng SKU, sửa nhanh AJAX, modal và dòng động
-├── images/products/           # Ảnh SVG minh họa sản phẩm có sẵn
-├── uploads/products/          # Thư mục lưu ảnh do Admin tải lên (+ .htaccess chặn thực thi script)
-├── database/schema.sql        # Cấu trúc 9 bảng và dữ liệu mẫu 28 thiết bị
+│   ├── header.php             # [BE + FE] Đầu trang dùng chung (Navbar Khách/Admin + Flash message)
+│   ├── footer.php             # [FE] Chân trang + nạp JS
+│   ├── product_card.php       # [BE + FE] Thẻ hiển thị 1 sản phẩm
+│   ├── product_grid.php       # [BE + FE] Lưới sản phẩm + phân trang (dùng cho cả SSR và API AJAX)
+│   └── assets/css/style.css   # [100% FE] Giao diện tối ProGear Studio (#121316 / #f0a23b)
+├── js/                        # [100% FE - JavaScript chạy trên trình duyệt]
+│   ├── app.js                 # [FE] Hàm callApi(), showMessage() và xử lý nút So sánh
+│   ├── catalog.js             # [FE] Lọc danh mục bằng AJAX + hỗ trợ Back/Forward
+│   └── admin.js               # [FE] Kiểm tra trùng SKU, sửa nhanh AJAX, modal và dòng động
+├── images/products/           # [FE] Ảnh SVG minh họa sản phẩm có sẵn
+├── uploads/products/          # [FE + BE] Thư mục lưu ảnh do Admin tải lên (+ .htaccess [BE] chặn thực thi script)
+├── database/schema.sql        # [BE - CSDL] Cấu trúc 9 bảng và dữ liệu mẫu 28 thiết bị
 ├── README.md                  # Hướng dẫn cài đặt và vận hành
 ├── GIAI_THICH_CODE.md         # Giải thích chi tiết từng file code theo phong cách dạy học
 └── NHAT_KY.md                 # Nhật ký thực hiện và kiểm thử thực tế

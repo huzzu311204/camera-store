@@ -19,41 +19,41 @@ require ROOT_DIR . '/templates/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h4 class="fw-bold mb-1"><i class="bi bi-award text-amber me-2"></i>Quản lý Thương hiệu</h4>
+        <h4 class="fw-bold mb-1"><i class="bi bi-award text-primary me-2"></i>Quản lý Thương hiệu</h4>
         <p class="text-secondary small mb-0">Các hãng sản xuất máy ảnh, ống kính và phụ kiện phòng chụp</p>
     </div>
-    <?php if ($isEdit): ?><a href="<?= e(url('brands', 'list')) ?>" class="btn btn-outline-light btn-sm"><i class="bi bi-plus-lg me-1"></i>Chuyển sang Thêm mới</a><?php endif; ?>
+    <?php if ($isEdit): ?><a href="<?= e(url('brands', 'list')) ?>" class="btn btn-outline-secondary btn-sm"><i class="bi bi-plus-lg me-1"></i>Chuyển sang Thêm mới</a><?php endif; ?>
 </div>
 
 <div class="row g-4">
     <div class="col-lg-4">
-        <div class="card bg-surface border-secondary-subtle">
+        <div class="card bg-white shadow-sm">
             <div class="card-header fw-semibold"><?= $isEdit ? 'Sửa thương hiệu #' . (int) $editingBrand['id'] : 'Thêm thương hiệu mới' ?></div>
             <div class="card-body">
                 <form method="post" action="<?= e(url('brands', 'save')) ?>">
                     <?= csrfField() ?><input type="hidden" name="id" value="<?= $isEdit ? (int) $editingBrand['id'] : 0 ?>">
                     <div class="mb-3"><label class="form-label">Tên thương hiệu <span class="text-danger">*</span></label><input type="text" name="name" class="form-control" maxlength="100" required value="<?= e($editingBrand['name'] ?? '') ?>"></div>
                     <div class="mb-3"><label class="form-label">Tên file Logo / Ghi chú</label><input type="text" name="logo" class="form-control" maxlength="255" value="<?= e($editingBrand['logo'] ?? '') ?>"></div>
-                    <button type="submit" class="btn btn-amber w-100"><?= $isEdit ? 'Cập nhật thương hiệu' : 'Thêm thương hiệu' ?></button>
+                    <button type="submit" class="btn btn-primary w-100"><?= $isEdit ? 'Cập nhật thương hiệu' : 'Thêm thương hiệu' ?></button>
                 </form>
             </div>
         </div>
     </div>
 
     <div class="col-lg-8">
-        <div class="card bg-surface border-secondary-subtle">
+        <div class="card bg-white shadow-sm">
             <div class="table-responsive">
-                <table class="table table-dark table-hover align-middle mb-0">
-                    <thead><tr><th>ID</th><th>Tên thương hiệu</th><th>Logo</th><th class="text-center">Số sản phẩm</th><th class="text-end">Thao tác</th></tr></thead>
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>ID</th><th>Tên thương hiệu</th><th>Logo</th><th class="text-center">Số sản phẩm</th><th class="text-end">Thao tác</th></tr></thead>
                     <tbody>
                         <?php foreach ($brands as $brand): ?>
                             <tr>
                                 <td class="text-secondary">#<?= (int) $brand['id'] ?></td>
-                                <td class="fw-semibold text-light"><?= e($brand['name']) ?></td>
+                                <td class="fw-semibold text-dark"><?= e($brand['name']) ?></td>
                                 <td class="small text-secondary font-monospace"><?= e($brand['logo'] ?? '—') ?></td>
                                 <td class="text-center"><span class="badge bg-secondary"><?= (int) $brand['product_count'] ?></span></td>
                                 <td class="text-end text-nowrap">
-                                    <a href="<?= e(url('brands', 'list', ['edit' => (int) $brand['id']])) ?>" class="btn btn-sm btn-outline-light">Sửa</a>
+                                    <a href="<?= e(url('brands', 'list', ['edit' => (int) $brand['id']])) ?>" class="btn btn-sm btn-outline-secondary">Sửa</a>
                                     <button type="button" class="btn btn-sm btn-outline-danger btn-open-delete" data-bs-toggle="modal" data-bs-target="#deleteModal" data-id="<?= (int) $brand['id'] ?>" data-name="<?= e($brand['name']) ?>">Xóa</button>
                                 </td>
                             </tr>
@@ -67,10 +67,10 @@ require ROOT_DIR . '/templates/header.php';
 
 <div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
-        <form method="post" action="<?= e(url('brands', 'delete')) ?>" class="modal-content bg-surface">
+        <form method="post" action="<?= e(url('brands', 'delete')) ?>" class="modal-content bg-white">
             <?= csrfField() ?><input type="hidden" name="id" id="delete-target-id" value="0">
             <div class="modal-header"><h5 class="modal-title">Xác nhận xóa thương hiệu</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-            <div class="modal-body">Bạn có chắc chắn muốn xóa thương hiệu <strong id="delete-target-name" class="text-amber"></strong>?</div>
+            <div class="modal-body">Bạn có chắc chắn muốn xóa thương hiệu <strong id="delete-target-name" class="text-primary"></strong>?</div>
             <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-danger">Xác nhận xóa</button></div>
         </form>
     </div>

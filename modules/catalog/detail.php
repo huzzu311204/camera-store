@@ -22,7 +22,7 @@ if (!$product) {
     http_response_code(404);
     $pageTitle = '404 - Không tìm thấy sản phẩm';
     require ROOT_DIR . '/templates/header.php';
-    echo '<div class="text-center py-5"><h3>Không tìm thấy thiết bị</h3><p class="text-secondary">Thiết bị không tồn tại hoặc đã ngừng kinh doanh.</p><a href="' . e(url('catalog', 'list')) . '" class="btn btn-amber">Xem danh mục</a></div>';
+    echo '<div class="text-center py-5"><h3>Không tìm thấy thiết bị</h3><p class="text-secondary">Thiết bị không tồn tại hoặc đã ngừng kinh doanh.</p><a href="' . e(url('catalog', 'list')) . '" class="btn btn-primary">Xem danh mục</a></div>';
     require ROOT_DIR . '/templates/footer.php';
     exit;
 }
@@ -72,43 +72,48 @@ require ROOT_DIR . '/templates/header.php';
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="<?= e(url('home')) ?>" class="text-secondary text-decoration-none">Trang chủ</a></li>
         <li class="breadcrumb-item"><a href="<?= e(url('catalog', 'list', ['category_id' => (int) $product['category_id']])) ?>" class="text-secondary text-decoration-none"><?= e($product['category_name']) ?></a></li>
-        <li class="breadcrumb-item active text-light"><?= e($product['name']) ?></li>
+        <li class="breadcrumb-item active text-dark"><?= e($product['name']) ?></li>
     </ol>
 </nav>
 
-<div class="card bg-surface border-secondary-subtle p-4 mb-4">
+<div class="card bg-white shadow-sm p-4 mb-4">
     <div class="row g-4 align-items-center">
-        <div class="col-md-5 text-center bg-dark rounded p-4">
+        <div class="col-md-5 text-center bg-light border rounded p-4">
             <img src="<?= e(imageUrl($product['image'])) ?>" alt="<?= e($product['name']) ?>" class="img-fluid" style="max-height: 280px; object-fit: contain;">
         </div>
         <div class="col-md-7">
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                <span class="badge bg-dark border border-secondary font-monospace"><?= e($product['code']) ?></span>
+                <span class="badge text-bg-light border text-dark font-monospace"><?= e($product['code']) ?></span>
                 <?= stockBadge($product) ?>
                 <?php if ($mountValue !== ''): ?><span class="badge bg-secondary">Ngàm: <?= e($mountValue) ?></span><?php endif; ?>
             </div>
             <h3 class="fw-bold mb-2"><?= e($product['name']) ?></h3>
             <div class="text-secondary small mb-3">
-                Thương hiệu: <strong class="text-light"><?= e($product['brand_name'] ?? 'Chưa rõ') ?></strong>
-                &bull; Danh mục: <strong class="text-light"><?= e($product['category_name']) ?></strong>
-                &bull; Phân phối: <strong class="text-light"><?= e($product['supplier_name']) ?></strong>
+                Thương hiệu: <strong class="text-dark"><?= e($product['brand_name'] ?? 'Chưa rõ') ?></strong>
+                &bull; Danh mục: <strong class="text-dark"><?= e($product['category_name']) ?></strong>
+                &bull; Phân phối: <strong class="text-dark"><?= e($product['supplier_name']) ?></strong>
             </div>
-            <div class="display-6 fw-bold text-amber mb-3"><?= e(formatMoney($product['price'])) ?></div>
+            <div class="display-6 fw-bold text-primary mb-3"><?= e(formatMoney($product['price'])) ?></div>
             <p class="text-secondary mb-4"><?= nl2br(e($product['description'] ?? 'Chưa có mô tả chi tiết.')) ?></p>
             <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn <?= $inCompare ? 'btn-amber' : 'btn-outline-warning' ?> btn-compare" data-product-id="<?= $productId ?>">
-                    <i class="bi bi-layout-three-columns me-1"></i><span class="compare-label"><?= $inCompare ? 'Đã chọn so sánh' : 'Thêm vào so sánh' ?></span>
-                </button>
-                <a href="<?= e(url('compare', 'index')) ?>" class="btn btn-outline-light">Mở bảng so sánh</a>
+                <form method="post" action="<?= e(url('compare', 'update')) ?>" class="d-inline">
+                    <?= csrfField() ?>
+                    <input type="hidden" name="compare_action" value="toggle">
+                    <input type="hidden" name="product_id" value="<?= $productId ?>">
+                    <button type="submit" class="btn <?= $inCompare ? 'btn-primary' : 'btn-outline-primary' ?>">
+                        <i class="bi bi-layout-three-columns me-1"></i><?= $inCompare ? 'Đã chọn so sánh' : 'Thêm vào so sánh' ?>
+                    </button>
+                </form>
+                <a href="<?= e(url('compare', 'index')) ?>" class="btn btn-outline-secondary">Mở bảng so sánh</a>
             </div>
         </div>
     </div>
 </div>
 
-<div class="card bg-surface border-secondary-subtle mb-5">
-    <div class="card-header fw-semibold"><i class="bi bi-sliders text-amber me-2"></i>Thông số kỹ thuật chi tiết</div>
+<div class="card bg-white shadow-sm mb-5">
+    <div class="card-header fw-semibold"><i class="bi bi-sliders text-primary me-2"></i>Thông số kỹ thuật chi tiết</div>
     <div class="table-responsive">
-        <table class="table table-dark table-striped mb-0">
+        <table class="table table-striped mb-0">
             <tbody>
                 <?php if (empty($specs)): ?><tr><td class="text-secondary py-3">Đang cập nhật thông số kỹ thuật.</td></tr><?php endif; ?>
                 <?php foreach ($specs as $spec): ?>
@@ -121,7 +126,7 @@ require ROOT_DIR . '/templates/header.php';
 
 <?php if (!empty($relatedProducts)): ?>
 <section class="mb-4">
-    <h5 class="fw-bold mb-3"><i class="bi bi-link-45deg text-amber me-1"></i><?= $mountValue !== '' ? 'Thiết bị tương thích cùng Ngàm (' . e($mountValue) . ')' : 'Thiết bị cùng danh mục' ?></h5>
+    <h5 class="fw-bold mb-3"><i class="bi bi-link-45deg text-primary me-1"></i><?= $mountValue !== '' ? 'Thiết bị tương thích cùng Ngàm (' . e($mountValue) . ')' : 'Thiết bị cùng danh mục' ?></h5>
     <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-3">
         <?php foreach ($relatedProducts as $product): ?>
             <div class="col"><?php require ROOT_DIR . '/templates/product_card.php'; ?></div>

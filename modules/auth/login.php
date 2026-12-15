@@ -42,10 +42,10 @@ require ROOT_DIR . '/templates/header.php';
 
 <div class="row justify-content-center py-5">
     <div class="col-12 col-sm-10 col-md-6 col-lg-4">
-        <div class="card bg-surface border-secondary-subtle shadow-sm">
+        <div class="card bg-white shadow-sm shadow-sm">
             <div class="card-body p-4">
                 <div class="text-center mb-4">
-                    <i class="bi bi-shield-lock-fill text-amber display-5"></i>
+                    <i class="bi bi-shield-lock-fill text-primary display-5"></i>
                     <h4 class="fw-bold mt-2 mb-1">Đăng nhập Quản trị</h4>
                     <p class="small text-secondary mb-0">Dành riêng cho quản trị viên ProGear Studio</p>
                 </div>
@@ -53,7 +53,7 @@ require ROOT_DIR . '/templates/header.php';
                     <?= csrfField() ?>
                     <div class="mb-3"><label for="username" class="form-label">Tên đăng nhập</label><input type="text" id="username" name="username" class="form-control" maxlength="50" required autofocus placeholder="Nhập username (VD: admin)"></div>
                     <div class="mb-4"><label for="password" class="form-label">Mật khẩu</label><input type="password" id="password" name="password" class="form-control" required placeholder="Nhập mật khẩu"></div>
-                    <button type="submit" class="btn btn-amber w-100 py-2"><i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập hệ thống</button>
+                    <button type="submit" class="btn btn-primary w-100 py-2"><i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập hệ thống</button>
                 </form>
             </div>
         </div>
